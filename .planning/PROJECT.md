@@ -63,6 +63,19 @@ A fully reproducible, end-to-end data pipeline demonstrating the complete modern
 | Synthetic data scale ~1M events | Realistic enough to demonstrate pipeline without over-engineering generator | — Pending |
 | Batch-first transformations via dbt+Airflow | Simpler than Spark Streaming; meets course requirements | — Pending |
 
+## Current Milestone: v1.0 Full Build
+
+**Goal:** Build the complete end-to-end StreamCinema DE platform from scratch — ingestion, lakehouse, transformations, orchestration, and dashboard.
+
+**Target features:**
+- Synthetic data generators (Postgres, MongoDB, Kafka events)
+- CDC pipelines via Debezium (Postgres + MongoDB → Kafka)
+- S3/Iceberg Bronze/Silver/Gold medallion lakehouse
+- dbt transformations (Bronze→Silver→Gold)
+- Airflow DAGs for orchestration and health monitoring
+- Streamlit dashboard (film ratings, trends, regional popularity)
+- Full docker-compose reproducibility + documentation
+
 ## Evolution
 
 This document evolves at phase transitions and milestone boundaries.
@@ -81,4 +94,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-21 after initialization*
+*Last updated: 2026-03-21 after milestone v1.0 started*

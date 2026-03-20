@@ -1,0 +1,84 @@
+# StreamCinema DE Platform
+
+## What This Is
+
+End-to-end data engineering platform for a synthetic streaming cinema service, built as a final project for the DataTalks.Club DE Zoomcamp course. The platform ingests data from multiple sources (PostgreSQL, MongoDB, real-time Kafka events), processes it through a medallion datalakehouse architecture on S3/Iceberg, and exposes content analytics dashboards via Streamlit showing film ratings, viewing trends, and regional popularity.
+
+## Core Value
+
+A fully reproducible, end-to-end data pipeline demonstrating the complete modern data engineering stack — from CDC ingestion through Kafka to dbt transformations on Iceberg, with visible business insights in Streamlit.
+
+## Requirements
+
+### Validated
+
+(None yet — ship to validate)
+
+### Active
+
+- [ ] Synthetic data generators for PostgreSQL (users, subscriptions, payments), MongoDB (film catalog with metadata), and Kafka event streams (viewing events, ratings)
+- [ ] CDC pipelines from PostgreSQL and MongoDB to Kafka using Debezium
+- [ ] Kafka topics for all data streams (CDC + direct events)
+- [ ] S3/Iceberg datalakehouse with Bronze/Silver/Gold medallion architecture
+- [ ] Kafka → Bronze layer ingestion (streaming consumer)
+- [ ] dbt transformations: Bronze → Silver (cleaning/typing) and Silver → Gold (business models)
+- [ ] Airflow DAGs orchestrating batch transformations and pipeline health
+- [ ] Streamlit dashboard: content analytics (film ratings, trends, regional popularity)
+- [ ] Full project reproducibility via docker-compose + Makefile
+- [ ] Architecture documentation with README and data flow diagram
+- [ ] Optional: ClickHouse as serving layer for Gold data marts
+
+### Out of Scope
+
+- Real-time streaming transformations (Flink/Spark Streaming) — batch-first approach sufficient for course
+- ML/recommendation engine — analytics only, no modeling
+- Authentication/multi-tenancy — single-user local deployment
+- Production deployment (cloud infra) — docker-compose local is sufficient for course
+
+## Context
+
+- **Course:** DataTalks.Club Data Engineering Zoomcamp final project
+- **Reviewers expect:** All declared technologies visible and working, reproducibility (one-command startup), architecture diagram, documented README
+- **Data sources:**
+  - PostgreSQL: users table, subscriptions table, payments table (structured, normalized)
+  - MongoDB: films collection with metadata (title, genre, director, cast, country, year, duration)
+  - Kafka direct events: `view_events` (user_id, film_id, timestamp, progress_pct, device), `rating_events` (user_id, film_id, stars, timestamp)
+- **CDC tool:** Debezium (connects Postgres WAL + Mongo Oplog → Kafka topics)
+- **Scale:** ~1M events total for demo dataset, realistic for pipeline demonstration
+- **Synthetic data:** Python scripts generating plausible cinema platform data
+
+## Constraints
+
+- **Tech Stack:** Fixed — Kafka, Debezium, S3/Iceberg, dbt, Airflow, Streamlit (course requirement)
+- **ClickHouse:** Optional serving layer — include if it adds clear value without blocking delivery
+- **Reproducibility:** Must start with `docker-compose up` or equivalent single command
+- **Timeline:** Course deadline-driven — prioritize working E2E pipeline over polish
+
+## Key Decisions
+
+| Decision | Rationale | Outcome |
+|----------|-----------|---------|
+| Variant B source split (Postgres=users/subscriptions/payments, Mongo=catalog, Kafka=events) | Clean separation of concerns: OLTP data via CDC, behavioral events via streaming | — Pending |
+| ClickHouse is optional | Reduces scope risk; Streamlit can query Iceberg/dbt Gold directly via DuckDB | — Pending |
+| Synthetic data scale ~1M events | Realistic enough to demonstrate pipeline without over-engineering generator | — Pending |
+| Batch-first transformations via dbt+Airflow | Simpler than Spark Streaming; meets course requirements | — Pending |
+
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd:transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd:complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
+---
+*Last updated: 2026-03-21 after initialization*

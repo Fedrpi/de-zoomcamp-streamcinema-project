@@ -2,16 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
-status: planning
-stopped_at: Phase 1 context gathered
-last_updated: "2026-03-21T09:49:55.933Z"
-last_activity: 2026-03-21 — Roadmap created (8 phases, 20 requirements mapped)
+status: unknown
+stopped_at: Completed 01-01-PLAN.md
+last_updated: "2026-03-21T19:45:32.840Z"
 progress:
   total_phases: 8
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 2
+  completed_plans: 1
 ---
 
 # Project State
@@ -21,16 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-21)
 
 **Core value:** Fully reproducible, end-to-end DE pipeline — CDC ingestion through Kafka to dbt/Iceberg, with visible business insights in Streamlit.
-**Current focus:** Phase 1 — Infrastructure Foundation
+**Current focus:** Phase 01 — infrastructure-foundation
 
 ## Current Position
 
-Phase: 1 of 8 (Infrastructure Foundation)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-03-21 — Roadmap created (8 phases, 20 requirements mapped)
-
-Progress: [░░░░░░░░░░] 0%
+Phase: 01 (infrastructure-foundation) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -49,6 +43,7 @@ Progress: [░░░░░░░░░░] 0%
 **Recent Trend:** No data yet
 
 *Updated after each plan completion*
+| Phase 01 P01 | 3 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -61,6 +56,10 @@ Recent decisions affecting current work:
 - [Pre-planning]: confluent-kafka (not kafka-python) — kafka-python near-unmaintained, rebalancing bugs
 - [Pre-planning]: JDBC-backed Iceberg REST catalog from day one — in-memory default loses state on restart
 - [Pre-planning]: Phases 6 + 7 both unblock after Phase 5 (parallel eligible, converge at Phase 8)
+- [Phase 01]: Used apache/kafka:3.7.2 (official Apache image) — bitnami/kafka sunset Aug 2025, zero Docker Hub tags available
+- [Phase 01]: Iceberg REST catalog JDBC-backed from day one (CATALOG_CATALOG__IMPL) — in-memory default loses state on restart
+- [Phase 01]: MinIO health check uses mc ready local — curl removed from minio/minio ubi-micro base image
+- [Phase 01]: wal_level=logical via postgres command: flag — avoids ALTER SYSTEM restart requirement
 
 ### Pending Todos
 
@@ -74,6 +73,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-21T09:49:55.930Z
-Stopped at: Phase 1 context gathered
-Resume file: .planning/phases/01-infrastructure-foundation/01-CONTEXT.md
+Last session: 2026-03-21T19:45:32.838Z
+Stopped at: Completed 01-01-PLAN.md
+Resume file: None

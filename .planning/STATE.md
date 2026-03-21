@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
 status: unknown
-stopped_at: Completed 02-01-PLAN.md
-last_updated: "2026-03-21T21:38:15.783Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-03-21T21:46:24.092Z"
 progress:
   total_phases: 8
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
 ---
 
 # Project State
@@ -46,6 +46,7 @@ Plan: 2 of 2
 | Phase 01 P01 | 3 | 2 tasks | 5 files |
 | Phase 01-infrastructure-foundation P02 | 30 | 2 tasks | 3 files |
 | Phase 02-synthetic-data-generators P01 | 2min | 2 tasks | 5 files |
+| Phase 02 P02 | 5min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -68,6 +69,8 @@ Recent decisions affecting current work:
 - [Phase 01-infrastructure-foundation]: airflow-web/sched removed _AIRFLOW_DB_MIGRATE and _AIRFLOW_WWW_USER_CREATE — non-empty string 'false' triggers password-setup path in Airflow entrypoint; handled by airflow-init only
 - [Phase 02-synthetic-data-generators]: films.json generated offline with curated pools and committed as static artifact per D-06; 10K docs with all DATA-02 required fields — Per D-06 decision in CONTEXT.md
 - [Phase 02-synthetic-data-generators]: GRANT SELECT on users/subscriptions/payments to debezium pre-applied in 02-seed-schema.sql so Phase 3 CDC works without additional DDL — Avoids requiring separate grants in Phase 3 CDC plan
+- [Phase 02]: Truncate-first idempotency for Postgres seed (TRUNCATE ... RESTART IDENTITY CASCADE) — simpler than ON CONFLICT for seed scripts
+- [Phase 02]: Client-side UUID generation in seed.py for user_ids — avoids SELECT-after-INSERT round trip for 100K IDs
 
 ### Pending Todos
 
@@ -81,6 +84,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-21T21:38:15.780Z
-Stopped at: Completed 02-01-PLAN.md
+Last session: 2026-03-21T21:46:24.090Z
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None

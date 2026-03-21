@@ -120,3 +120,14 @@ None - no external service configuration required.
 ---
 *Phase: 02-synthetic-data-generators*
 *Completed: 2026-03-22*
+
+## Self-Check: PASSED
+
+- FOUND: postgres/init/02-seed-schema.sql
+- FOUND: generators/Dockerfile
+- FOUND: generators/requirements.txt
+- FOUND: generators/films.json
+- FOUND: .planning/phases/02-synthetic-data-generators/02-01-SUMMARY.md
+- FOUND: Task 1 commit 3d24335 (feat(02-01): add Postgres seed schema and generators directory)
+- FOUND: Task 2 commit 0434cf2 (feat(02-01): update data-generator service from stub to buildable service)
+- FOUND: Metadata commit b26922f (docs(02-01): complete synthetic-data-infrastructure plan)

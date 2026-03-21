@@ -134,6 +134,16 @@ None — no external service configuration required beyond copying .env.example 
 - Ready for Phase 1 Plan 02: Makefile with 9 targets and `make setup` orchestration
 - After Plan 02: `make setup` will bring all services to healthy state for Phase 2 data generation
 
+## Self-Check: PASSED
+
+All files verified present. Both task commits verified in git log.
+
+- FOUND: docker-compose.yml
+- FOUND: .env, .env.example, .gitignore, postgres/init/01-init.sql
+- FOUND: 01-01-SUMMARY.md
+- FOUND: commit 0495471 (Task 1)
+- FOUND: commit c2e8326 (Task 2)
+
 ---
 *Phase: 01-infrastructure-foundation*
 *Completed: 2026-03-21*

@@ -100,7 +100,11 @@ Plans:
   4. All `user_id` values in Kafka events exist in Postgres `users`; all `film_id` values exist in MongoDB `films`
   5. Running `make seed` twice does not produce duplicate primary keys (idempotent or truncate-first)
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Postgres seed schema DDL, generators/ directory (Dockerfile, requirements.txt, films.json), docker-compose data-generator service config
+- [ ] 02-02-PLAN.md — seed.py implementation (three-stage generator), build and verify make seed end-to-end
 
 ---
 
@@ -283,7 +287,7 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Infrastructure Foundation | 2/2 | Complete   | 2026-03-21 |
-| 2. Synthetic Data Generators | 0/TBD | Not started | - |
+| 2. Synthetic Data Generators | 0/2 | Planned | - |
 | 3. CDC Pipeline | 0/TBD | Not started | - |
 | 4. Bronze Layer Ingestion | 0/TBD | Not started | - |
 | 5. dbt Transformations | 0/TBD | Not started | - |

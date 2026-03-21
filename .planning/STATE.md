@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
 status: unknown
-stopped_at: "Checkpoint: Task 2 human-verify in 01-02-PLAN.md"
-last_updated: "2026-03-21T19:49:23.823Z"
+stopped_at: Completed 01-infrastructure-foundation 01-02-PLAN.md
+last_updated: "2026-03-21T20:55:06.161Z"
 progress:
   total_phases: 8
   completed_phases: 1
@@ -44,6 +44,7 @@ Plan: 2 of 2
 
 *Updated after each plan completion*
 | Phase 01 P01 | 3 | 2 tasks | 5 files |
+| Phase 01-infrastructure-foundation P02 | 30 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -61,6 +62,9 @@ Recent decisions affecting current work:
 - [Phase 01]: MinIO health check uses mc ready local — curl removed from minio/minio ubi-micro base image
 - [Phase 01]: wal_level=logical via postgres command: flag — avoids ALTER SYSTEM restart requirement
 - [Phase 01]: setup target does not invoke seed or connectors — those are Phase 2/3 stubs; calling them in setup would fail prematurely
+- [Phase 01-infrastructure-foundation]: kafka health check uses /opt/kafka/bin/kafka-topics.sh (absolute path) — not on PATH in apache/kafka image
+- [Phase 01-infrastructure-foundation]: iceberg-rest health check uses bash /dev/tcp TCP probe — curl not present in tabulario ubi-micro base image
+- [Phase 01-infrastructure-foundation]: airflow-web/sched removed _AIRFLOW_DB_MIGRATE and _AIRFLOW_WWW_USER_CREATE — non-empty string 'false' triggers password-setup path in Airflow entrypoint; handled by airflow-init only
 
 ### Pending Todos
 
@@ -74,6 +78,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-21T19:49:20.514Z
-Stopped at: Checkpoint: Task 2 human-verify in 01-02-PLAN.md
+Last session: 2026-03-21T20:55:06.158Z
+Stopped at: Completed 01-infrastructure-foundation 01-02-PLAN.md
 Resume file: None

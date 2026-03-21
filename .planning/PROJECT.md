@@ -12,11 +12,9 @@ A fully reproducible, end-to-end data pipeline demonstrating the complete modern
 
 ### Validated
 
-(None yet — ship to validate)
+- [x] Synthetic data generators: PostgreSQL generators write directly to DB (CDC captures via WAL); MongoDB generator writes directly to collection (CDC captures via change streams); Kafka event generator reads IDs from Postgres + MongoDB for consistency — *Validated in Phase 02: synthetic-data-generators*
 
 ### Active
-
-- [ ] Synthetic data generators: PostgreSQL generators write directly to DB (CDC captures via WAL); MongoDB generator writes directly to collection (CDC captures via change streams); Kafka event generator reads IDs from Postgres + MongoDB for consistency
 - [ ] CDC pipelines from PostgreSQL and MongoDB to Kafka using Debezium
 - [ ] Kafka topics for all data streams (CDC + direct events), pre-created with explicit partition counts
 - [ ] S3/Iceberg datalakehouse with Bronze/Silver/Gold medallion architecture
@@ -94,4 +92,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-21 after milestone v1.0 started*
+*Last updated: 2026-03-22 after Phase 02 complete — synthetic data generators implemented*

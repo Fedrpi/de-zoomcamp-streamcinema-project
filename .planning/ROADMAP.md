@@ -103,7 +103,7 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Postgres seed schema DDL, generators/ directory (Dockerfile, requirements.txt, films.json), docker-compose data-generator service config
+- [x] 02-01-PLAN.md — Postgres seed schema DDL, generators/ directory (Dockerfile, requirements.txt, films.json), docker-compose data-generator service config
 - [ ] 02-02-PLAN.md — seed.py implementation (three-stage generator), build and verify make seed end-to-end
 
 ---

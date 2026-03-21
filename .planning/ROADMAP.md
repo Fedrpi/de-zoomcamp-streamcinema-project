@@ -72,7 +72,11 @@ Phases 6 and 7 both depend on Phase 5 and converge at Phase 8.
   4. Airflow web UI is reachable at localhost:8080
   5. `make help` lists all available targets with descriptions
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Docker Compose stack with all 14 services, env files, Postgres init SQL
+- [ ] 01-02-PLAN.md — Makefile with 9 targets, health check script, end-to-end verification
 
 ---
 
@@ -278,7 +282,7 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Infrastructure Foundation | 0/TBD | Not started | - |
+| 1. Infrastructure Foundation | 0/2 | Planned | - |
 | 2. Synthetic Data Generators | 0/TBD | Not started | - |
 | 3. CDC Pipeline | 0/TBD | Not started | - |
 | 4. Bronze Layer Ingestion | 0/TBD | Not started | - |

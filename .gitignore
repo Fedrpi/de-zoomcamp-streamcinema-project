@@ -1,0 +1,20 @@
+# Environment secrets
+.env
+
+# Docker volumes (if generated locally)
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

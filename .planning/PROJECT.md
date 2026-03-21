@@ -16,13 +16,13 @@ A fully reproducible, end-to-end data pipeline demonstrating the complete modern
 
 ### Active
 
-- [ ] Synthetic data generators for PostgreSQL (users, subscriptions, payments), MongoDB (film catalog with metadata), and Kafka event streams (viewing events, ratings)
+- [ ] Synthetic data generators: PostgreSQL generators write directly to DB (CDC captures via WAL); MongoDB generator writes directly to collection (CDC captures via change streams); Kafka event generator reads IDs from Postgres + MongoDB for consistency
 - [ ] CDC pipelines from PostgreSQL and MongoDB to Kafka using Debezium
-- [ ] Kafka topics for all data streams (CDC + direct events)
+- [ ] Kafka topics for all data streams (CDC + direct events), pre-created with explicit partition counts
 - [ ] S3/Iceberg datalakehouse with Bronze/Silver/Gold medallion architecture
-- [ ] Kafka → Bronze layer ingestion (streaming consumer)
-- [ ] dbt transformations: Bronze → Silver (cleaning/typing) and Silver → Gold (business models)
-- [ ] Airflow DAGs orchestrating batch transformations and pipeline health
+- [ ] Kafka → Bronze layer ingestion via Spark Structured Streaming (reuses existing Spark cluster, S3 checkpoint-based at-least-once delivery)
+- [ ] dbt transformations: Bronze → Silver (dimensional model: SCD Type 2 dims + append facts) and Silver → Gold (star schema: mart_film_metrics, mart_viewing_trends, mart_regional_popularity)
+- [ ] Airflow DAGs orchestrating batch transformations, pipeline health monitoring, and Iceberg maintenance operations
 - [ ] Streamlit dashboard: content analytics (film ratings, trends, regional popularity)
 - [ ] Full project reproducibility via docker-compose + Makefile
 - [ ] Architecture documentation with README and data flow diagram

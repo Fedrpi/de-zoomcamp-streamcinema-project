@@ -11,9 +11,13 @@
 
 The StreamCinema project is a full data engineering pipeline covering CDC capture from two operational databases (PostgreSQL + MongoDB), streaming ingestion via Kafka, a three-layer Iceberg lakehouse (Bronze / Silver / Gold) on MinIO, dbt transformations via Spark, Airflow orchestration, and a Streamlit dashboard — all running in a single docker-compose stack. This is a well-understood reference architecture for course projects: the components are individually battle-tested, and the main challenge is integration ordering and service health choreography, not algorithmic complexity.
 
-The recommended implementation strategy follows a strict bottom-up build order: get durable infrastructure running and verified before layering data flows. The most important decision already made is using **dbt-spark** (not dbt-duckdb, which cannot write Iceberg) and **confluent-kafka** (not kafka-python, which has maintenance issues). The Iceberg catalog must use a JDBC backend from day one — the in-memory default loses all metadata on container restart and would require rebuilding data from scratch each time.
+The recommended implementation strategy follows a strict bottom-up build order: get durable infrastructure running and verified before layering data flows. The most important decisions already made: **dbt-spark** (not dbt-duckdb, which cannot write Iceberg), **Spark Structured Streaming** for Bronze ingestion (reuses existing Spark cluster, no separate Python consumer), and **JDBC-backed Iceberg catalog** from day one (in-memory default loses all metadata on restart).
 
-The primary risks are infrastructure ordering race conditions (especially MongoDB replica set init and Kafka readiness before Debezium starts), the small-files problem from micro-batch Bronze writes (requiring daily Airflow compaction jobs), and course evaluation requirements that every declared component be demonstrably running and visible in the README.
+Synthetic data generators write **directly into PostgreSQL and MongoDB** (so Debezium CDC captures the INSERTs); the Kafka event generator reads IDs from both databases to ensure referential consistency (`user_id` from Postgres, `film_id` from MongoDB).
+
+The dbt layer applies **dimensional modeling**: SCD Type 2 dimensions (`dim_users`, `dim_films`, `dim_subscriptions`) + append-only facts (`fact_views`, `fact_ratings`, `fact_payments`) in Silver; star schema aggregation marts in Gold (`mart_film_metrics`, `mart_viewing_trends`, `mart_regional_popularity`).
+
+The primary risks are infrastructure ordering race conditions (MongoDB replica set init, Kafka readiness before Debezium), Spark Streaming checkpoint management, and course evaluation requirements that every declared component be demonstrably running.
 
 ---
 
@@ -25,7 +29,7 @@ These are the non-obvious choices where the wrong option would cause significant
 |----------|--------|----------|-----|
 | dbt adapter | `dbt-spark` + Spark Thrift Server | `dbt-duckdb` | dbt-duckdb is read-only on Iceberg; cannot write Silver/Gold |
 | dbt adapter | `dbt-spark` | `dbt-trino` | Trino loses Iceberg maintenance capability; valid but adds a service |
-| Kafka client (consumer) | `confluent-kafka` | `kafka-python` | kafka-python near-unmaintained since 2023; rebalancing bugs |
+| Bronze ingestion | Spark Structured Streaming | Python micro-batch (confluent-kafka) | Reuses existing Spark cluster; native Iceberg sink; checkpointing built-in |
 | Iceberg catalog | `tabulario/iceberg-rest` + JDBC backend | Hive Metastore | Hive is heavyweight; in-memory default loses state on restart |
 | Iceberg catalog | REST Catalog | Nessie | Nessie branching features are unneeded; adds complexity |
 | Kafka mode | KRaft (no Zookeeper) | Zookeeper mode | Kafka 3.3+ KRaft is production-stable; removes one service |
@@ -34,8 +38,10 @@ These are the non-obvious choices where the wrong option would cause significant
 | Streamlit reads | DuckDB iceberg extension | PyIceberg + Spark | No catalog required for reads; simpler, faster for analytics |
 | Airflow executor | LocalExecutor | CeleryExecutor | No Redis/Celery overhead for single-machine dev |
 | Airflow + dbt | BashOperator | KubernetesPodOperator / Cosmos | Simpler; dbt project bind-mounted into Airflow container |
-| Bronze schema | Explicit PyIceberg schema | Schema inference | Inference breaks on NULL CDC fields; explicit schema enforces types |
+| Bronze schema | Explicit Spark schema | Schema inference | Inference breaks on NULL CDC fields; explicit schema enforces types |
 | Bronze partitioning | Day on `_ingested_at` | Day on event timestamp | dbt Silver filters by ingestion time; event-time partitioning scatters CDC replays |
+| Silver modeling | Dimensional (SCD Type 2 dims + facts) | Flat cleaned tables | Enables proper star schema in Gold; FK integrity; course shows data modeling skills |
+| Data generators | Write directly to Postgres + MongoDB | Generate files | CDC captures live DB writes; Kafka event generator reads IDs from DBs for consistency |
 
 ---
 
@@ -57,7 +63,7 @@ These are the non-obvious choices where the wrong option would cause significant
 | `airflow-init` | `apache/airflow:2.9-python3.11` | DB migration + admin user | Runs `airflow db init`, then exits |
 | `airflow-web` | `apache/airflow:2.9-python3.11` | Airflow web UI | Port 8080 |
 | `airflow-sched` | `apache/airflow:2.9-python3.11` | Scheduler + LocalExecutor | Executes tasks as subprocesses |
-| `bronze-consumer` | custom `python:3.11-slim` | Kafka → Iceberg Bronze writer | `confluent-kafka` + `pyiceberg>=0.6.0`; micro-batch 500 msgs / 30s |
+| `spark-streaming` | custom `apache/spark:3.5` | Spark Structured Streaming: Kafka → Iceberg Bronze | 6 streaming queries (one per topic); `processingTime("30 seconds")`; S3 checkpoints |
 | `streamlit` | custom `python:3.11-slim` | Analytics dashboard | Reads Gold Iceberg via DuckDB iceberg extension |
 
 **Optional (profile-gated):**

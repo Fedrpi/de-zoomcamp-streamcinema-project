@@ -100,7 +100,9 @@ Version: `streamlit>=1.35` [VERIFY]
 
 ---
 
-## 11. Python Kafka Client (Bronze Consumer)
+## 11. Python Kafka Client (Event Generator only)
+
+Bronze ingestion now uses **Spark Structured Streaming** (not a Python consumer). `confluent-kafka` is used only in the synthetic event generator (DATA-03) to produce events to `view_events` and `rating_events` topics.
 
 **Decision: `confluent-kafka`** over `kafka-python` (minimal maintenance since 2023, rebalancing issues). `confluent-kafka` wraps `librdkafka`, actively maintained.
 
@@ -139,6 +141,6 @@ No catalog required for reads. Fast, simple, ideal for Streamlit analytics.
 | airflow-web | `apache/airflow:2.9-python3.11` | Web UI |
 | airflow-sched | `apache/airflow:2.9-python3.11` | Scheduler |
 | streamlit | custom `python:3.11-slim` | Dashboard |
-| bronze-consumer | custom `python:3.11-slim` | Kafka→Iceberg Bronze writer |
+| spark-streaming | custom `apache/spark:3.5` | Spark Structured Streaming: Kafka→Iceberg Bronze |
 
 **~14 services.** Recommended RAM: 8–12 GB.

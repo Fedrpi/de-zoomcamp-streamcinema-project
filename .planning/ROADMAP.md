@@ -21,8 +21,8 @@ The v1.0 Full Build delivers a complete, reproducible, end-to-end data engineeri
 - [ ] **Phase 1: Infrastructure Foundation** — docker-compose stack with all 14 services healthy
 - [ ] **Phase 2: Synthetic Data Generators** — realistic data seeded into Postgres, MongoDB, and Kafka
 - [ ] **Phase 3: CDC Pipeline** — Debezium capturing Postgres WAL + MongoDB change streams into Kafka
-- [ ] **Phase 4: Bronze Layer Ingestion** — Kafka consumer writing all 6 topics to Iceberg Bronze on MinIO
-- [ ] **Phase 5: dbt Transformations** — Bronze→Silver→Gold medallion layers populated via dbt-spark
+- [ ] **Phase 4: Bronze Layer Ingestion** — Spark Structured Streaming writing all 6 Kafka topics to Iceberg Bronze on MinIO
+- [ ] **Phase 5: dbt Transformations** — dimensional model (SCD Type 2 dims + facts) in Silver, star schema marts in Gold via dbt-spark
 - [ ] **Phase 6: Airflow Orchestration** — daily dbt DAG, health-check DAG, and Iceberg maintenance DAG running
 - [ ] **Phase 7: Streamlit Dashboard** — three-page analytics dashboard reading from Gold layer via DuckDB
 - [ ] **Phase 8: Documentation & Polish** — README, architecture diagram, and one-command reproducibility verified
@@ -77,22 +77,24 @@ Phases 6 and 7 both depend on Phase 5 and converge at Phase 8.
 ---
 
 ### Phase 2: Synthetic Data Generators
-**Goal:** Realistic synthetic data at ~1M event scale is seeded into all three source systems (Postgres, MongoDB, Kafka) via a single `make seed` command.
+**Goal:** Realistic synthetic data at ~1M event scale is seeded into all three source systems (Postgres, MongoDB, Kafka) via a single `make seed` command, with Kafka events using real IDs from Postgres and MongoDB for referential consistency.
 **Depends on:** Phase 1
 **Requirements:** DATA-01, DATA-02, DATA-03
 **Complexity:** S
 
 **Key deliverables:**
-- Python generator script populating Postgres `users`, `subscriptions`, `payments` tables
-- Python generator script populating MongoDB `films` collection (~10,000 documents)
-- Python generator script producing ~1M events to `view_events` and `rating_events` Kafka topics
+- Python generator writing directly into Postgres `users`, `subscriptions`, `payments` tables (CDC captures the INSERTs via WAL)
+- Python generator writing directly into MongoDB `films` collection (~10,000 documents; CDC captures via change streams)
+- Python generator reading `user_id` pool from Postgres + `film_id` pool from MongoDB, then producing ~1M consistent events to `view_events` and `rating_events` Kafka topics
+- Execution order enforced: DATA-01 → DATA-02 → DATA-03 (event generator depends on populated source DBs)
 - All generators packaged as profile-gated `data-generator` docker-compose service (`--profile seed`)
 
 **Success Criteria** (what must be TRUE):
-  1. `make seed` completes and Postgres contains rows in all three tables
+  1. `make seed` completes and Postgres contains rows in all three tables (users, subscriptions, payments)
   2. MongoDB `films` collection contains ~10,000 documents with all required metadata fields
   3. Kafka topics `view_events` and `rating_events` contain messages verifiable via `kafka-console-consumer`
-  4. Running `make seed` twice does not produce duplicate primary keys (idempotent or truncate-first)
+  4. All `user_id` values in Kafka events exist in Postgres `users`; all `film_id` values exist in MongoDB `films`
+  5. Running `make seed` twice does not produce duplicate primary keys (idempotent or truncate-first)
 
 **Plans:** TBD
 
@@ -122,45 +124,49 @@ Phases 6 and 7 both depend on Phase 5 and converge at Phase 8.
 ---
 
 ### Phase 4: Bronze Layer Ingestion
-**Goal:** The `bronze-consumer` service continuously reads all 6 Kafka topics and durably writes raw messages into Iceberg Bronze tables on MinIO, with at-least-once delivery guarantees.
+**Goal:** Spark Structured Streaming continuously reads all 6 Kafka topics and durably writes raw messages into Iceberg Bronze tables on MinIO, with at-least-once delivery via Spark checkpointing.
 **Depends on:** Phase 3
 **Requirements:** LAKE-01, LAKE-02
 **Complexity:** M
 
 **Key deliverables:**
-- 6 Bronze Iceberg tables defined with explicit PyIceberg schemas (never inferred), partitioned by `_ingested_at` day
-- `bronze-consumer` Python service using `confluent-kafka` with micro-batch pattern (500 msgs or 30s timeout)
-- Manual Kafka offset commit only after successful `table.append()` (at-least-once delivery)
-- All Bronze tables reachable via Iceberg REST catalog (state persists across restarts)
+- 6 Bronze Iceberg tables with explicit Spark schemas (never inferred from JSON), partitioned by `_ingested_at` day
+- Spark Structured Streaming application (`spark-streaming` service): one streaming query per topic, `processingTime("30 seconds")` trigger, `append` output mode
+- Checkpoint locations at `s3a://warehouse/checkpoints/<topic>/` — enables resume after restart with no data loss
+- Metadata columns on every Bronze row: `_kafka_offset`, `_kafka_partition`, `_ingested_at`, `_source_topic`
+- All Bronze tables registered in JDBC-backed Iceberg REST catalog (state persists across restarts)
 
 **Success Criteria** (what must be TRUE):
-  1. After `make setup` + `make seed`, all 6 Bronze tables contain rows queryable via the Iceberg catalog
-  2. Bronze table rows include metadata columns: `_kafka_offset`, `_kafka_partition`, `_ingested_at`, `_source_topic`
-  3. Restarting the `bronze-consumer` container resumes from the last committed Kafka offset (no data loss, no duplicate rows on restart)
-  4. DELETE events from CDC appear as rows with NULL non-key fields and `__deleted=true` in Bronze (NULL-permissive schema)
+  1. After `make setup` + `make seed`, all 6 Bronze tables contain rows queryable via Spark SQL / Trino
+  2. Bronze table rows include all 4 metadata columns with correct values
+  3. Restarting the `spark-streaming` container resumes from Spark checkpoint (no data loss, minimal duplicates)
+  4. DELETE events from CDC appear as rows with NULL non-key fields and `__deleted=true` in Bronze
 
 **Plans:** TBD
 
 ---
 
 ### Phase 5: dbt Transformations
-**Goal:** dbt models transform Bronze raw data into clean Silver tables and business-ready Gold aggregations, with incremental strategies that run correctly on repeat executions.
+**Goal:** dbt models apply dimensional modeling to transform Bronze raw data into a Silver dimensional model (dim_* SCD Type 2 + fact_*) and Gold star schema marts, with idempotent incremental strategies.
 **Depends on:** Phase 4
 **Requirements:** LAKE-03, LAKE-04, DBT-01, DBT-02
 **Complexity:** L
 
 **Key deliverables:**
 - `profiles.yml` connecting dbt-spark to Spark Thrift Server with Iceberg catalog and `spark.sql.shuffle.partitions=8`
-- Bronze→Silver models: `merge` incremental strategy for CDC tables, `append` for event tables, Iceberg format-version 2
-- Silver→Gold models: `gold.film_metrics`, `gold.viewing_trends`, `gold.regional_popularity` as daily-partitioned tables
-- `dbt test` passing with not-null and unique tests on Silver primary keys
+- **Staging layer** (`stg_*`): thin views on Bronze — type-cast, rename, filter `__op='d'` rows
+- **Silver dimensions** (SCD Type 2): `dim_users`, `dim_films`, `dim_subscriptions` with `valid_from`, `valid_to`, `is_current`; `merge` incremental strategy, Iceberg format-version 2
+- **Silver facts** (append-only): `fact_views`, `fact_ratings`, `fact_payments` with surrogate FK lookups to current dimension rows; `append` incremental strategy, partitioned by event date
+- **Gold marts**: `mart_film_metrics`, `mart_viewing_trends`, `mart_regional_popularity` as daily-partitioned `table` materializations
+- `dbt test` passing with not-null and unique constraints on Silver dimensions
 
 **Success Criteria** (what must be TRUE):
-  1. `dbt run --select silver.*` completes without errors and all 6 Silver tables contain typed, deduplicated rows
-  2. `dbt run --select gold.*` completes and `gold.film_metrics`, `gold.viewing_trends`, `gold.regional_popularity` contain data
-  3. Running `dbt run` twice is idempotent — row counts do not double (merge/deduplication works)
-  4. `dbt test` passes all not-null and unique constraints on Silver tables
-  5. Silver tables exclude or handle `__op = 'd'` (DELETE) rows without failing tests
+  1. `dbt run --select staging.*` produces stg_* views without errors
+  2. `dbt run --select silver.*` populates all 6 Silver tables; dim tables include `valid_from`, `valid_to`, `is_current` columns
+  3. `dbt run --select gold.*` populates all 3 mart tables with data
+  4. Running `dbt run` twice is idempotent — dimension row counts do not double; fact tables deduplicate correctly
+  5. `dbt test` passes all not-null and unique constraints on Silver dimension primary/surrogate keys
+  6. Silver facts reference dimension surrogate keys (FK relationship verifiable via dbt relationship tests)
 
 **Plans:** TBD
 
@@ -195,9 +201,9 @@ Phases 6 and 7 both depend on Phase 5 and converge at Phase 8.
 **Complexity:** S
 
 **Key deliverables:**
-- Page 1: Top N films by average rating + ratings distribution histogram (source: `gold.film_metrics`)
-- Page 2: Daily/weekly view volume chart + most-watched films + device breakdown (source: `gold.viewing_trends`)
-- Page 3: Top films per country/region map or bar chart + regional view volume (source: `gold.regional_popularity`)
+- Page 1: Top N films by average rating + ratings distribution histogram (source: `gold.mart_film_metrics`)
+- Page 2: Daily/weekly view volume chart + most-watched films + device breakdown (source: `gold.mart_viewing_trends`)
+- Page 3: Top films per country/region map or bar chart + regional view volume (source: `gold.mart_regional_popularity`)
 - DuckDB iceberg extension configured with MinIO path-style S3 access (no Iceberg catalog required for reads)
 
 **Success Criteria** (what must be TRUE):
@@ -218,7 +224,7 @@ Phases 6 and 7 both depend on Phase 5 and converge at Phase 8.
 
 **Key deliverables:**
 - `README.md` with one-command startup, prerequisites, service list with ports, UI endpoint URLs, reset/seed instructions
-- Architecture data flow diagram (Mermaid embedded in README or PNG): sources → Debezium → Kafka → Bronze → dbt → Silver → Gold → Streamlit
+- Architecture data flow diagram (Mermaid embedded in README or PNG): sources → Debezium → Kafka → Spark Streaming → Bronze → dbt (dim/fact) → Silver → Gold marts → Streamlit
 - `make setup` verified on a clean state (volumes removed) from repository clone
 - `make status` screenshot or output showing all services healthy (for course submission)
 

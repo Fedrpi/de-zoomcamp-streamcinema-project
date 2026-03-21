@@ -26,7 +26,7 @@ Platform starts with `docker-compose up -d` (or `make setup`). All 14 services r
 | airflow-init | `apache/airflow:2.9-python3.11` | Airflow DB init (exits after init) |
 | airflow-web | `apache/airflow:2.9-python3.11` | Web UI (port 8080) |
 | airflow-sched | `apache/airflow:2.9-python3.11` | Scheduler (LocalExecutor) |
-| bronze-consumer | custom `python:3.11-slim` | Kafka→Iceberg Bronze writer |
+| spark-streaming | custom `apache/spark:3.5` | Spark Structured Streaming: Kafka→Iceberg Bronze |
 | streamlit | custom `python:3.11-slim` | Dashboard (port 8501) |
 
 **Startup ordering enforced via `condition: service_healthy`:**
@@ -35,7 +35,7 @@ postgres → airflow-init → airflow-web, airflow-sched
 postgres → iceberg-rest
 mongodb → mongo-init → debezium
 kafka → debezium
-kafka → bronze-consumer
+kafka + iceberg-rest → spark-streaming
 
 **Acceptance:** `make status` shows all services healthy after `make setup`.
 
@@ -63,31 +63,37 @@ make help        # self-documenting target list
 ## DATA — Synthetic Data Generation
 
 ### DATA-01: PostgreSQL data generator
-Python script generates realistic data for 3 tables at ~1M event scale:
-- `users` (id, email, name, country, created_at)
-- `subscriptions` (id, user_id, tier, start_date, end_date, status)
-- `payments` (id, user_id, amount, currency, paid_at, status)
+Python script **writes directly into PostgreSQL** (not files) — Debezium captures the INSERTs via WAL:
+- `users` (id, email, name, country, created_at) — ~100K rows
+- `subscriptions` (id, user_id, tier, start_date, end_date, status) — ~150K rows
+- `payments` (id, user_id, amount, currency, paid_at, status) — ~250K rows
 
-Runs as docker-compose `data-generator` service with `profiles: ["seed"]`.
+Runs as docker-compose `data-generator` service with `profiles: ["seed"]`. Must complete before DATA-03 (provides `user_id` pool).
 
 **Phase:** 2 (Synthetic Data Generators)
 
 ---
 
 ### DATA-02: MongoDB film catalog generator
-Python script populates `films` collection with metadata:
+Python script **writes directly into MongoDB** `films` collection — Debezium captures the inserts via change streams:
 - Fields: title, genre, director, cast (array), country, year, duration_min, rating, description
 - ~10,000 films (realistic catalog for a streaming service)
+
+Must complete before DATA-03 (provides `film_id` pool).
 
 **Phase:** 2 (Synthetic Data Generators)
 
 ---
 
 ### DATA-03: Kafka event stream generator
-Python script produces events to Kafka topics:
-- `view_events`: user_id, film_id, timestamp, progress_pct, device
-- `rating_events`: user_id, film_id, stars (1-5), timestamp
-- Scale: ~1M total events across both topics
+Python script produces events to Kafka topics using **real IDs from Postgres and MongoDB** to ensure referential consistency:
+- Reads `user_id` pool from PostgreSQL `users` table
+- Reads `film_id` pool from MongoDB `films` collection
+- Produces to `view_events`: user_id, film_id, timestamp, progress_pct, device
+- Produces to `rating_events`: user_id, film_id, stars (1-5), timestamp
+- Scale: ~600K view events + ~400K rating events (~1M total)
+
+**Dependency:** Runs after DATA-01 and DATA-02 (requires populated Postgres + MongoDB).
 
 **Phase:** 2 (Synthetic Data Generators)
 
@@ -162,35 +168,61 @@ Raw Kafka messages stored as Iceberg tables on MinIO (`s3://warehouse/bronze/`).
 
 ---
 
-### LAKE-02: Kafka→Bronze consumer
-Python service (`bronze-consumer`) continuously reads all 6 Kafka topics and writes to Bronze Iceberg tables.
+### LAKE-02: Kafka→Bronze via Spark Structured Streaming
+Spark Structured Streaming job (`spark-streaming` service) reads all 6 Kafka topics and writes to Bronze Iceberg tables. Uses the existing Spark cluster — no separate Python consumer service.
 
 **Design:**
-- Library: `confluent-kafka` (not kafka-python)
-- Pattern: micro-batch (500 messages or 30s timeout, whichever comes first)
-- Commit: manual, after successful Iceberg `table.append()` → at-least-once delivery
-- One consumer process per topic (6 processes total, or 6 threads in one container)
-- PyArrow as intermediary for type enforcement
+- Framework: Spark Structured Streaming (Kafka source → Iceberg sink)
+- Trigger: `processingTime("30 seconds")` micro-batch
+- Output mode: `append`
+- Checkpoint location: `s3a://warehouse/checkpoints/<topic>/` (ensures at-least-once delivery)
+- Schema: explicitly defined per topic (no schema inference from JSON)
+- One streaming query per topic (6 queries in one Spark application)
+
+**Advantages over Python consumer:**
+- Reuses existing Spark infrastructure (no extra service)
+- Iceberg Spark integration is native and battle-tested
+- Checkpointing built-in (Kafka offset management automatic)
+- Scales naturally if partition count increases
 
 **Phase:** 4 (Bronze Layer Ingestion)
 
 ---
 
 ### LAKE-03: S3/Iceberg Silver layer
-Cleaned and typed Iceberg tables (`s3://warehouse/silver/`), populated by dbt.
+Cleaned, typed, and modeled Iceberg tables (`s3://warehouse/silver/`), populated by dbt. Applies **dimensional modeling** — entities become dimensions (SCD Type 2 where applicable), events become facts.
 
-**Tables:** `silver.users`, `silver.subscriptions`, `silver.payments`, `silver.films`, `silver.view_events`, `silver.rating_events`
+**Dimension tables (Silver):**
+- `silver.dim_users` — SCD Type 2 (tracks subscription tier changes over time)
+- `silver.dim_films` — SCD Type 2 (tracks metadata changes via CDC)
+- `silver.dim_subscriptions` — current state + history
 
-**Transformations:** type-casting, deduplication, NULL handling (CDC DELETE rows), timestamp normalization.
+**Fact tables (Silver — cleaned events):**
+- `silver.fact_views` — cleaned view events, typed, deduplicated
+- `silver.fact_ratings` — cleaned rating events, typed, deduplicated
+- `silver.fact_payments` — cleaned payment events
+
+**Transformations per layer:**
+- Type-casting (timestamps, decimals)
+- Deduplication on primary key + `_ingested_at`
+- NULL handling for CDC DELETE rows (`__op = 'd'`)
+- SCD Type 2: `valid_from`, `valid_to`, `is_current` columns on dimension tables
 
 **Phase:** 5 (dbt Transformations)
 
 ---
 
 ### LAKE-04: S3/Iceberg Gold layer
-Business-ready aggregated models (`s3://warehouse/gold/`), populated by dbt.
+Business-ready **star schema** analytics tables (`s3://warehouse/gold/`), populated by dbt. Gold layer joins Silver fact + dimension tables.
 
-**Tables:** `gold.film_metrics`, `gold.viewing_trends`, `gold.regional_popularity`
+**Fact tables (Gold):**
+- `gold.fact_film_views` — enriched view events (joined with dim_films, dim_users)
+- `gold.fact_ratings` — enriched rating events
+
+**Aggregate/mart tables (Gold):**
+- `gold.mart_film_metrics` — per-film: view count, avg progress, unique viewers, avg rating
+- `gold.mart_viewing_trends` — daily/weekly trends by genre, device
+- `gold.mart_regional_popularity` — film popularity by country/region
 
 **Phase:** 5 (dbt Transformations)
 
@@ -198,27 +230,50 @@ Business-ready aggregated models (`s3://warehouse/gold/`), populated by dbt.
 
 ## DBT — Transformations
 
-### DBT-01: Bronze→Silver models
-dbt models transforming raw Bronze data to clean Silver.
+### DBT-01: Bronze→Silver — Staging + Dimensional Models
+dbt models applying **dimensional modeling techniques** to raw Bronze data.
 
-**Strategy:**
-- CDC tables (users, subscriptions, payments, films): `incremental` + `merge` strategy, `unique_key` on primary key, Iceberg format-version 2
-- Event tables (view_events, rating_events): `incremental` + `append` strategy, partitioned by event date
-- Filter `__op = 'd'` (DELETE) rows or handle explicitly per table
-- Filter incrementally on `_ingested_at > MAX(_ingested_at) FROM this`
+**Layer 1 — Staging (stg_*):** thin cleaning layer on top of Bronze
+- Cast types, rename columns to snake_case, drop internal metadata columns
+- Filter `__op = 'd'` rows (DELETEs handled separately in SCD logic)
+- Materialized as `view` (no storage cost)
+
+**Layer 2 — Dimensions (dim_*) with SCD Type 2:**
+```
+dim_users:         user_id, email, country | valid_from, valid_to, is_current
+dim_films:         film_id, title, genre, director, country, year | valid_from, valid_to, is_current
+dim_subscriptions: subscription_id, user_id, tier, status | valid_from, valid_to, is_current
+```
+- CDC source tracked via `__op` and `__ts_ms` from Debezium
+- `merge` incremental strategy, `unique_key=['surrogate_key']`, Iceberg format-version 2
+- Surrogate key: `dbt_utils.generate_surrogate_key([natural_key, valid_from])`
+
+**Layer 3 — Facts (fact_*) as append-only:**
+```
+fact_views:    surrogate view event, user_sk (FK→dim_users), film_sk (FK→dim_films), event_ts, progress_pct, device
+fact_ratings:  surrogate rating event, user_sk, film_sk, stars, event_ts
+fact_payments: surrogate payment event, user_sk, subscription_sk, amount, currency, paid_at
+```
+- `append` incremental strategy, partitioned by event date
+- Surrogate key lookups: join `stg_*` events to current dimension row via `is_current=true`
 
 **Phase:** 5 (dbt Transformations)
 
 ---
 
-### DBT-02: Silver→Gold models
-dbt models producing final business analytics tables.
+### DBT-02: Silver→Gold — Star Schema Marts
+dbt models joining fact + dimension tables into dashboard-ready aggregates.
 
-- **`gold.film_metrics`**: per-film view count, avg progress, unique viewers, avg rating — partitioned by report date
-- **`gold.viewing_trends`**: daily/weekly view counts by genre, device breakdown
-- **`gold.regional_popularity`**: film popularity by country/region, top films per region
+**Enriched facts (Gold):**
+- `gold.fact_film_views` — view events enriched with film metadata (title, genre) and user metadata (country)
+- `gold.fact_ratings` — rating events enriched with film + user metadata
 
-Materialized as `table` with daily partitions. `spark.sql.shuffle.partitions=8` must be set.
+**Aggregate marts (Gold):**
+- `gold.mart_film_metrics` — per-film: view count, avg completion, unique viewers, avg rating, latest_rating
+- `gold.mart_viewing_trends` — daily view volume by genre, device breakdown (pivot)
+- `gold.mart_regional_popularity` — top films per country, view share by region
+
+Materialized as `table` with daily partitions. `spark.sql.shuffle.partitions=8` set in Spark config.
 
 **Phase:** 5 (dbt Transformations)
 
@@ -269,7 +324,7 @@ Airflow DAG runs scheduled Iceberg maintenance operations.
 Streamlit page showing:
 - Top N films by average rating (sortable)
 - Ratings distribution histogram (1-5 stars)
-- Data source: `gold.film_metrics` via DuckDB iceberg extension
+- Data source: `gold.mart_film_metrics` via DuckDB iceberg extension
 
 **Phase:** 7 (Streamlit Dashboard)
 
@@ -280,7 +335,7 @@ Streamlit page showing:
 - Daily/weekly view volume chart
 - Most-watched films
 - Device breakdown (mobile, desktop, TV, tablet)
-- Data source: `gold.viewing_trends`
+- Data source: `gold.mart_viewing_trends`
 
 **Phase:** 7 (Streamlit Dashboard)
 
@@ -290,7 +345,7 @@ Streamlit page showing:
 Streamlit page showing:
 - Top films per country/region (map or bar chart)
 - Regional view volume distribution
-- Data source: `gold.regional_popularity`
+- Data source: `gold.mart_regional_popularity`
 
 **Phase:** 7 (Streamlit Dashboard)
 
@@ -312,7 +367,7 @@ README includes:
 ---
 
 ### DOCS-02: Architecture diagram
-Data flow diagram showing: PostgreSQL + MongoDB + Kafka Producers → Debezium → Kafka → Bronze Consumer → Iceberg Bronze → dbt (Spark) → Silver → Gold → Streamlit.
+Data flow diagram showing: PostgreSQL + MongoDB + Kafka Producers → Debezium → Kafka → Spark Structured Streaming → Iceberg Bronze → dbt (Spark, dimensional model) → Silver (dim_* + fact_*) → Gold (mart_*) → Streamlit.
 
 Format: Mermaid (embedded in README) or PNG.
 

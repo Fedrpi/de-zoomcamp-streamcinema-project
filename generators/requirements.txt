@@ -1,0 +1,4 @@
+psycopg2-binary==2.9.11
+pymongo==4.16.0
+confluent-kafka==2.13.2
+Faker==40.11.0

@@ -1,0 +1,360 @@
+---
+# StreamCinema DE Platform — Docker Compose
+# All image tags verified against Docker Hub 2026-03-21 (see inline comments)
+
+services:
+
+  # ──────────────────────────────────────────────
+  # KAFKA — KRaft combined mode (no Zookeeper)
+  # apache/kafka replaces bitnami/kafka (sunset Aug 2025; zero tags available)
+  # ──────────────────────────────────────────────
+  kafka:
+    image: apache/kafka:3.7.2  # verified 2026-03-21; bitnami/kafka unavailable
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics.sh --list --bootstrap-server localhost:9092 || exit 1"]
+      interval: 10s
+      timeout: 30s
+      retries: 10
+      start_period: 30s
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # POSTGRES — OLTP source + Airflow metadata + Iceberg JDBC catalog
+  # wal_level=logical via command: avoids restart requirement (Research Pattern 4)
+  # ──────────────────────────────────────────────
+  postgres:
+    image: postgres:16  # verified 2026-03-21
+    command: postgres -c wal_level=logical -c max_replication_slots=10 -c max_wal_senders=10
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # MONGODB — replica set mode required for Debezium change streams
+  # ──────────────────────────────────────────────
+  mongodb:
+    image: mongo:7.0  # verified 2026-03-21
+    command: mongod --replSet rs0 --bind_ip_all
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 10s
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # MINIO — S3-compatible object storage for Iceberg warehouse
+  # Health check uses mc (NOT curl — curl removed from minio image, Research Pitfall 2)
+  # ──────────────────────────────────────────────
+  minio:
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z  # verified 2026-03-21
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 20s
+      retries: 10
+      start_period: 10s
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # MINIO-INIT — creates warehouse bucket (exits after init)
+  # D-03: same-era tag as minio parent; restart: "no" prevents restart loop
+  # ──────────────────────────────────────────────
+  minio-init:
+    image: minio/mc:RELEASE.2025-08-13T08-35-41Z  # verified 2026-03-21; D-03 same era as minio
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set myminio http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD;
+      mc mb --ignore-existing myminio/warehouse;
+      echo 'MinIO init complete — warehouse bucket ready';
+      "
+    restart: "no"
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # MONGO-INIT — initiates replica set rs0 (exits after init)
+  # D-03: same tag as mongodb; restart: "no" prevents restart loop
+  # ──────────────────────────────────────────────
+  mongo-init:
+    image: mongo:7.0  # D-03: same tag as mongodb
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    entrypoint: >
+      mongosh --host mongodb:27017 --quiet --eval
+      "try { rs.status(); print('already initiated'); }
+       catch(e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongodb:27017'}]}); print('initiated'); }"
+    restart: "no"
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # ICEBERG-REST — JDBC-backed REST catalog (state survives restart)
+  # CATALOG_CATALOG__IMPL set explicitly — default is in-memory (Research Pitfall 3)
+  # CATALOG_S3_PATH__STYLE__ACCESS required for MinIO (Research Pitfall 7)
+  # ──────────────────────────────────────────────
+  iceberg-rest:
+    image: tabulario/iceberg-rest:1.6.0  # verified 2026-03-21
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      CATALOG_CATALOG__IMPL: org.apache.iceberg.jdbc.JdbcCatalog
+      CATALOG_URI: jdbc:postgresql://postgres:5432/iceberg_catalog
+      CATALOG_JDBC_USER: iceberg
+      CATALOG_JDBC_PASSWORD: ${ICEBERG_DB_PASSWORD}
+      CATALOG_WAREHOUSE: s3://warehouse/
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://minio:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: us-east-1
+    ports:
+      - "8181:8181"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8181/v1/config || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # DEBEZIUM — Kafka Connect with Postgres + MongoDB CDC connectors
+  # ──────────────────────────────────────────────
+  debezium:
+    image: debezium/connect:2.7.3.Final  # verified 2026-03-21
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      mongo-init:
+        condition: service_completed_successfully
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: debezium-connect
+      CONFIG_STORAGE_TOPIC: _debezium_configs
+      OFFSET_STORAGE_TOPIC: _debezium_offsets
+      STATUS_STORAGE_TOPIC: _debezium_status
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8083/connectors || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # SPARK-THRIFT — Spark Thrift Server for SQL access to Iceberg
+  # Phase 1 placeholder: tail -f /dev/null; actual config in Phase 5
+  # ──────────────────────────────────────────────
+  spark-thrift:
+    image: apache/spark:3.5.8-java17-python3  # verified 2026-03-21
+    depends_on:
+      iceberg-rest:
+        condition: service_healthy
+    command: ["tail", "-f", "/dev/null"]
+    ports:
+      - "10000:10000"
+      - "4040:4040"
+    healthcheck:
+      test: ["CMD-SHELL", "true"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # AIRFLOW-INIT — runs DB migrations + creates admin user, then exits
+  # Only init runs migrations; web/sched have _AIRFLOW_DB_MIGRATE: "false" (Research Pitfall 9)
+  # D-03: same tag as airflow-web/sched
+  # ──────────────────────────────────────────────
+  airflow-init:
+    image: apache/airflow:2.9.3-python3.11  # verified 2026-03-21; D-03 same as web/sched
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@postgres/airflow_db
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: admin
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+    command: version
+    restart: "no"
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # AIRFLOW-WEB — Airflow webserver
+  # ──────────────────────────────────────────────
+  airflow-web:
+    image: apache/airflow:2.9.3-python3.11  # verified 2026-03-21
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@postgres/airflow_db
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      _AIRFLOW_DB_MIGRATE: "false"
+      _AIRFLOW_WWW_USER_CREATE: "false"
+    command: webserver
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # AIRFLOW-SCHED — Airflow scheduler
+  # ──────────────────────────────────────────────
+  airflow-sched:
+    image: apache/airflow:2.9.3-python3.11  # verified 2026-03-21
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@postgres/airflow_db
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      _AIRFLOW_DB_MIGRATE: "false"
+      _AIRFLOW_WWW_USER_CREATE: "false"
+    command: scheduler
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname $(hostname)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # SPARK-STREAMING — Spark Structured Streaming consumer
+  # Phase 1 placeholder: tail -f /dev/null; actual streaming job in Phase 4
+  # ──────────────────────────────────────────────
+  spark-streaming:
+    image: apache/spark:3.5.8-java17-python3  # verified 2026-03-21; base for custom image Phase 4
+    depends_on:
+      kafka:
+        condition: service_healthy
+      iceberg-rest:
+        condition: service_healthy
+    command: ["tail", "-f", "/dev/null"]
+    healthcheck:
+      test: ["CMD-SHELL", "true"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # STREAMLIT — Analytics dashboard
+  # Phase 1 placeholder: tail -f /dev/null; actual dashboard in Phase 7
+  # ──────────────────────────────────────────────
+  streamlit:
+    image: python:3.11-slim  # verified 2026-03-21
+    command: ["tail", "-f", "/dev/null"]
+    ports:
+      - "8501:8501"
+    healthcheck:
+      test: ["CMD-SHELL", "true"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
+  # DATA-GENERATOR — Synthetic data generator (stub, Phase 2)
+  # ──────────────────────────────────────────────
+  data-generator:
+    image: python:3.11-slim
+    profiles:
+      - seed
+    command: echo "Data generator not yet implemented"
+    restart: "no"
+    networks:
+      - streamcinema
+
+volumes:
+  kafka_data:
+  postgres_data:
+  mongo_data:
+  minio_data:
+
+networks:
+  streamcinema:
+    driver: bridge

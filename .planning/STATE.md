@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
 status: unknown
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-03-21T19:45:32.840Z"
+stopped_at: "Checkpoint: Task 2 human-verify in 01-02-PLAN.md"
+last_updated: "2026-03-21T19:49:23.823Z"
 progress:
   total_phases: 8
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 2
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -60,6 +60,7 @@ Recent decisions affecting current work:
 - [Phase 01]: Iceberg REST catalog JDBC-backed from day one (CATALOG_CATALOG__IMPL) — in-memory default loses state on restart
 - [Phase 01]: MinIO health check uses mc ready local — curl removed from minio/minio ubi-micro base image
 - [Phase 01]: wal_level=logical via postgres command: flag — avoids ALTER SYSTEM restart requirement
+- [Phase 01]: setup target does not invoke seed or connectors — those are Phase 2/3 stubs; calling them in setup would fail prematurely
 
 ### Pending Todos
 
@@ -73,6 +74,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-21T19:45:32.838Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-03-21T19:49:20.514Z
+Stopped at: Checkpoint: Task 2 human-verify in 01-02-PLAN.md
 Resume file: None

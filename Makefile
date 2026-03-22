@@ -13,6 +13,9 @@ build-smt:  ## Build the Debezium SMT JAR via Docker (run once before 'make up')
 	  maven:3.9-eclipse-temurin-17 \
 	  mvn package -q -DskipTests
 
+build-streaming:  ## Build the Spark Structured Streaming Docker image
+	$(COMPOSE) build spark-streaming
+
 
 up:  ## Start all services (docker compose up -d)
 	$(COMPOSE) up -d
@@ -85,7 +88,7 @@ test-connectors:  ## Smoke test: insert test data, verify CDC messages on Kafka 
 	  "db.getSiblingDB('streamcinema').films.deleteOne({title:'CDC Smoke Test Film'});"
 	@echo "CDC smoke test complete."
 
-setup: build-smt up  ## Full first-time setup: build-smt + up + wait + seed + connectors
+setup: build-smt build-streaming up  ## Full first-time setup: build-smt + build-streaming + up + wait + seed + connectors
 	@echo "Waiting for all services to be healthy..."
 	@for i in $$(seq 1 60); do \
 	  UNHEALTHY=$$($(COMPOSE) ps --format json 2>/dev/null | python3 -c "\
@@ -109,4 +112,4 @@ print(len(bad))" 2>/dev/null || echo "99"); \
 	@echo ""
 	@echo "Setup complete. Run 'make status' to verify."
 
-.PHONY: help build-smt up down reset seed status logs connectors recreate-connectors test-connectors setup
+.PHONY: help build-smt build-streaming up down reset seed status logs connectors recreate-connectors test-connectors setup

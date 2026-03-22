@@ -323,17 +323,26 @@ services:
       - streamcinema
 
   # ──────────────────────────────────────────────
-  # SPARK-STREAMING — Spark Structured Streaming consumer
-  # Phase 1 placeholder: tail -f /dev/null; actual streaming job in Phase 4
+  # SPARK-STREAMING — Kafka to Iceberg Bronze ingestion (Phase 4)
   # ──────────────────────────────────────────────
   spark-streaming:
-    image: apache/spark:3.5.8-java17-python3  # verified 2026-03-21; base for custom image Phase 4
+    build:
+      context: ./spark-streaming
     depends_on:
       kafka:
         condition: service_healthy
       iceberg-rest:
         condition: service_healthy
-    command: ["tail", "-f", "/dev/null"]
+    command:
+      - /opt/entrypoint.sh
+      - driver
+      - --packages
+      - org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.8
+      - local:///opt/spark/work-dir/ingest.py
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "true"]
       interval: 30s

@@ -157,7 +157,7 @@ Plans:
   1. After `make setup` + `make seed`, all 6 Bronze tables contain rows queryable via Spark SQL / Trino
   2. Bronze table rows include all 4 metadata columns with correct values
   3. Restarting the `spark-streaming` container resumes from Spark checkpoint (no data loss, minimal duplicates)
-  4. DELETE events from CDC appear as rows with NULL non-key fields and `__deleted=true` in Bronze
+  4. DELETE events from CDC appear as rows with `op='d'`, `before={...}`, `after=null` in Bronze (raw CDC envelope — no `__deleted` column)
 
 **Plans:** 2 plans
 

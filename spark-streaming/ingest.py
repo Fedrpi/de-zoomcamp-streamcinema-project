@@ -47,6 +47,10 @@ spark = (
     .config("spark.hadoop.fs.s3a.path.style.access", "true")
     .config("spark.hadoop.fs.s3a.connection.ssl.enabled", "false")
     .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem")
+    # In Docker local mode the executor tries to connect back to the driver
+    # using the container hostname (unresolvable). Force loopback instead.
+    .config("spark.driver.host", "localhost")
+    .config("spark.driver.bindAddress", "0.0.0.0")
     .getOrCreate()
 )
 
@@ -309,7 +313,7 @@ def create_stream(topic, schema, table_name):
         .format("iceberg")
         .outputMode("append")
         .trigger(processingTime="30 seconds")
-        .option("checkpointLocation", f"s3a://warehouse/checkpoints/{topic}/")
+        .option("checkpointLocation", f"/tmp/spark-checkpoints/{topic}/")
         .toTable(f"rest.bronze.{table_name}")
     )
 

@@ -336,8 +336,6 @@ services:
     command:
       - /opt/entrypoint.sh
       - driver
-      - --packages
-      - org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.8
       - local:///opt/spark/work-dir/ingest.py
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}

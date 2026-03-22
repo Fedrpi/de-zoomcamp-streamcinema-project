@@ -27,6 +27,22 @@ logs:  ## Tail logs (use SERVICE=name to filter, e.g. make logs SERVICE=kafka)
 connectors:  ## Register Debezium connectors via REST API
 	@bash scripts/register-connectors.sh
 
+recreate-connectors:  ## Delete and re-register all Debezium connectors (NAME=connector-name to do one)
+	@if [ -n "$(NAME)" ]; then \
+	  echo "Deleting connector: $(NAME)..."; \
+	  curl -s -o /dev/null -X DELETE http://localhost:8083/connectors/$(NAME); \
+	  echo "Re-registering $(NAME)..."; \
+	  bash scripts/register-connectors.sh $(NAME); \
+	else \
+	  echo "Deleting all connectors..."; \
+	  for name in $$(curl -s http://localhost:8083/connectors | python3 -c "import sys,json; [print(c) for c in json.load(sys.stdin)]" 2>/dev/null); do \
+	    echo "  Deleting $$name..."; \
+	    curl -s -o /dev/null -X DELETE http://localhost:8083/connectors/$$name; \
+	  done; \
+	  echo "Re-registering all connectors..."; \
+	  bash scripts/register-connectors.sh; \
+	fi
+
 test-connectors:  ## Smoke test: insert test data, verify CDC messages on Kafka topics
 	@echo "CDC smoke test — inserting test rows..."
 	@PGPASSWORD=$(POSTGRES_PASSWORD) $(COMPOSE) exec -T postgres \
@@ -85,4 +101,4 @@ print(len(bad))" 2>/dev/null || echo "99"); \
 	@echo ""
 	@echo "Setup complete. Run 'make status' to verify."
 
-.PHONY: help up down reset seed status logs connectors test-connectors setup
+.PHONY: help up down reset seed status logs connectors recreate-connectors test-connectors setup

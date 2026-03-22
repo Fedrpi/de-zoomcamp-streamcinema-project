@@ -85,20 +85,32 @@ ensure_pg_publication() {
   echo "Publication debezium_publication: OK"
 }
 
-# Ensure Postgres publication exists before registering Debezium connector
-ensure_pg_publication
+FILTER="${1:-}"
 
-# Register both connectors
-register_connector "postgres-connector" "$CONNECTOR_DIR/postgres-connector.json"
-register_connector "mongo-connector" "$CONNECTOR_DIR/mongo-connector.json"
+# Ensure Postgres publication exists before registering Debezium connector
+# (skipped when re-registering mongo-connector only)
+if [ -z "$FILTER" ] || [ "$FILTER" = "postgres-connector" ]; then
+  ensure_pg_publication
+fi
+
+# Register connectors (all, or the one specified by $FILTER)
+FAILED=0
+if [ -z "$FILTER" ] || [ "$FILTER" = "postgres-connector" ]; then
+  register_connector "postgres-connector" "$CONNECTOR_DIR/postgres-connector.json"
+fi
+if [ -z "$FILTER" ] || [ "$FILTER" = "mongo-connector" ]; then
+  register_connector "mongo-connector" "$CONNECTOR_DIR/mongo-connector.json"
+fi
 
 echo ""
 echo "Polling connector status..."
 
-# Poll both statuses
-FAILED=0
-poll_status "postgres-connector" || FAILED=1
-poll_status "mongo-connector" || FAILED=1
+if [ -z "$FILTER" ] || [ "$FILTER" = "postgres-connector" ]; then
+  poll_status "postgres-connector" || FAILED=1
+fi
+if [ -z "$FILTER" ] || [ "$FILTER" = "mongo-connector" ]; then
+  poll_status "mongo-connector" || FAILED=1
+fi
 
 if [ "$FAILED" = "0" ]; then
   echo ""

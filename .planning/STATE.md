@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
 status: unknown
-stopped_at: Completed 02-02-PLAN.md
-last_updated: "2026-03-21T21:47:04.938Z"
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-03-22T09:11:16.233Z"
 progress:
   total_phases: 8
   completed_phases: 2
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 6
+  completed_plans: 5
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-21)
 
 **Core value:** Fully reproducible, end-to-end DE pipeline — CDC ingestion through Kafka to dbt/Iceberg, with visible business insights in Streamlit.
-**Current focus:** Phase 02 — synthetic-data-generators
+**Current focus:** Phase 03 — cdc-pipeline
 
 ## Current Position
 
-Phase: 3
-Plan: Not started
+Phase: 03 (cdc-pipeline) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -47,6 +47,7 @@ Plan: Not started
 | Phase 01-infrastructure-foundation P02 | 30 | 2 tasks | 3 files |
 | Phase 02-synthetic-data-generators P01 | 2min | 2 tasks | 5 files |
 | Phase 02 P02 | 5min | 2 tasks | 1 files |
+| Phase 03-cdc-pipeline P01 | 1 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -71,6 +72,8 @@ Recent decisions affecting current work:
 - [Phase 02-synthetic-data-generators]: GRANT SELECT on users/subscriptions/payments to debezium pre-applied in 02-seed-schema.sql so Phase 3 CDC works without additional DDL — Avoids requiring separate grants in Phase 3 CDC plan
 - [Phase 02]: Truncate-first idempotency for Postgres seed (TRUNCATE ... RESTART IDENTITY CASCADE) — simpler than ON CONFLICT for seed scripts
 - [Phase 02]: Client-side UUID generation in seed.py for user_ids — avoids SELECT-after-INSERT round trip for 100K IDs
+- [Phase 03-cdc-pipeline]: publication.autocreate.mode=disabled + pre-created debezium_publication in initdb.d avoids superuser requirement for debezium user
+- [Phase 03-cdc-pipeline]: kafka-init uses restart: on-failure (handles transient Kafka startup failures); 6 topics pre-created with --if-not-exists for idempotency
 
 ### Pending Todos
 
@@ -84,6 +87,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-21T21:46:24.090Z
-Stopped at: Completed 02-02-PLAN.md
+Last session: 2026-03-22T09:11:16.231Z
+Stopped at: Completed 03-01-PLAN.md
 Resume file: None

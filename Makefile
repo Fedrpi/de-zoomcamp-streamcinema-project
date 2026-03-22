@@ -24,8 +24,42 @@ status:  ## Show running service status
 logs:  ## Tail logs (use SERVICE=name to filter, e.g. make logs SERVICE=kafka)
 	$(COMPOSE) logs -f $(SERVICE)
 
-connectors:  ## Register Debezium connectors via REST API (Phase 3)
-	@echo "Debezium connector registration not yet implemented (Phase 3)"
+connectors:  ## Register Debezium connectors via REST API
+	@bash scripts/register-connectors.sh
+
+test-connectors:  ## Smoke test: insert test data, verify CDC messages on Kafka topics
+	@echo "CDC smoke test — inserting test rows..."
+	@PGPASSWORD=$(POSTGRES_PASSWORD) $(COMPOSE) exec -T postgres \
+	  psql -U $(POSTGRES_USER) -d $(POSTGRES_DB) -q -c \
+	  "INSERT INTO users (email, name, country) VALUES ('cdc-smoke-test@test.local', 'CDC Smoke Test', 'US') ON CONFLICT (email) DO NOTHING;"
+	@$(COMPOSE) exec -T mongodb mongosh --quiet --eval \
+	  "db = db.getSiblingDB('streamcinema'); if (!db.films.findOne({title:'CDC Smoke Test Film'})) db.films.insertOne({title:'CDC Smoke Test Film', genre:'Test', director:'Test', cast:['Test'], country:'US', year:2026, duration_min:1, rating:5.0, description:'Smoke test document'});"
+	@echo "Waiting 10s for CDC propagation..."
+	@sleep 10
+	@echo "Checking Postgres CDC topic..."
+	@$(COMPOSE) exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh \
+	  --bootstrap-server localhost:9092 \
+	  --topic dbserver1.public.users \
+	  --max-messages 1 \
+	  --timeout-ms 10000 > /dev/null 2>&1 \
+	  && echo "  dbserver1.public.users: PASS" \
+	  || { echo "  dbserver1.public.users: FAIL"; exit 1; }
+	@echo "Checking MongoDB CDC topic..."
+	@$(COMPOSE) exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh \
+	  --bootstrap-server localhost:9092 \
+	  --topic mongoserver1.streamcinema.films \
+	  --max-messages 1 \
+	  --timeout-ms 10000 > /dev/null 2>&1 \
+	  && echo "  mongoserver1.streamcinema.films: PASS" \
+	  || { echo "  mongoserver1.streamcinema.films: FAIL"; exit 1; }
+	@echo ""
+	@echo "Cleaning up smoke test data..."
+	@PGPASSWORD=$(POSTGRES_PASSWORD) $(COMPOSE) exec -T postgres \
+	  psql -U $(POSTGRES_USER) -d $(POSTGRES_DB) -q -c \
+	  "DELETE FROM users WHERE email = 'cdc-smoke-test@test.local';"
+	@$(COMPOSE) exec -T mongodb mongosh --quiet --eval \
+	  "db.getSiblingDB('streamcinema').films.deleteOne({title:'CDC Smoke Test Film'});"
+	@echo "CDC smoke test complete."
 
 setup: up  ## Full first-time setup: up + wait + seed + connectors
 	@echo "Waiting for all services to be healthy..."
@@ -47,7 +81,8 @@ print(len(bad))" 2>/dev/null || echo "99"); \
 	  echo "  Waiting... ($$UNHEALTHY unhealthy services)"; \
 	  sleep 5; \
 	done
+	@$(MAKE) connectors
 	@echo ""
 	@echo "Setup complete. Run 'make status' to verify."
 
-.PHONY: help up down reset seed status logs connectors setup
+.PHONY: help up down reset seed status logs connectors test-connectors setup

@@ -14,9 +14,12 @@ A fully reproducible, end-to-end data pipeline demonstrating the complete modern
 
 - [x] Synthetic data generators: PostgreSQL generators write directly to DB (CDC captures via WAL); MongoDB generator writes directly to collection (CDC captures via change streams); Kafka event generator reads IDs from Postgres + MongoDB for consistency — *Validated in Phase 02: synthetic-data-generators*
 
+### Validated
+
+- [x] CDC pipelines from PostgreSQL and MongoDB to Kafka using Debezium — *Validated in Phase 03: cdc-pipeline*
+- [x] Kafka topics for all data streams (CDC + direct events), pre-created with explicit partition counts — *Validated in Phase 03: cdc-pipeline*
+
 ### Active
-- [ ] CDC pipelines from PostgreSQL and MongoDB to Kafka using Debezium
-- [ ] Kafka topics for all data streams (CDC + direct events), pre-created with explicit partition counts
 - [ ] S3/Iceberg datalakehouse with Bronze/Silver/Gold medallion architecture
 - [ ] Kafka → Bronze layer ingestion via Spark Structured Streaming (reuses existing Spark cluster, S3 checkpoint-based at-least-once delivery)
 - [ ] dbt transformations: Bronze → Silver (dimensional model: SCD Type 2 dims + append facts) and Silver → Gold (star schema: mart_film_metrics, mart_viewing_trends, mart_regional_popularity)
@@ -92,4 +95,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-22 after Phase 02 complete — synthetic data generators implemented*
+*Last updated: 2026-03-22 after Phase 03 complete — CDC pipeline infrastructure implemented (Debezium connectors, Kafka topic pre-creation, registration script)*

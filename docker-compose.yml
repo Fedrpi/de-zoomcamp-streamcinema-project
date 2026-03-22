@@ -36,6 +36,30 @@ services:
       - streamcinema
 
   # ──────────────────────────────────────────────
+  # KAFKA-INIT — pre-creates all 6 Kafka topics on startup (exits after init)
+  # D-05: pre-created by kafka-init; D-06: --if-not-exists for idempotency
+  # Partition counts: 1 for CDC topics, 3 for event topics (CDC-03)
+  # ──────────────────────────────────────────────
+  kafka-init:
+    image: apache/kafka:3.7.2
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic dbserver1.public.users --partitions 1 --replication-factor 1 &&
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic dbserver1.public.subscriptions --partitions 1 --replication-factor 1 &&
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic dbserver1.public.payments --partitions 1 --replication-factor 1 &&
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic mongoserver1.streamcinema.films --partitions 1 --replication-factor 1 &&
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic view_events --partitions 3 --replication-factor 1 &&
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic rating_events --partitions 3 --replication-factor 1 &&
+      echo 'kafka-init: all 6 topics created'
+      "
+    restart: on-failure
+    networks:
+      - streamcinema
+
+  # ──────────────────────────────────────────────
   # POSTGRES — OLTP source + Airflow metadata + Iceberg JDBC catalog
   # wal_level=logical via command: avoids restart requirement (Research Pattern 4)
   # ──────────────────────────────────────────────

@@ -127,7 +127,11 @@ Plans:
   4. Updating a MongoDB film document produces a full-document message on `mongoserver1.streamcinema.films`
   5. All 6 Kafka topics exist with the correct partition counts
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — kafka-init service, Postgres publication SQL, Debezium connector JSON configs
+- [ ] 03-02-PLAN.md — register-connectors.sh script, Makefile connectors + test-connectors targets
 
 ---
 
@@ -288,7 +292,7 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 |-------|----------------|--------|-----------|
 | 1. Infrastructure Foundation | 2/2 | Complete   | 2026-03-21 |
 | 2. Synthetic Data Generators | 0/2 | Planned | - |
-| 3. CDC Pipeline | 0/TBD | Not started | - |
+| 3. CDC Pipeline | 0/2 | Planned | - |
 | 4. Bronze Layer Ingestion | 0/TBD | Not started | - |
 | 5. dbt Transformations | 0/TBD | Not started | - |
 | 6. Airflow Orchestration | 0/TBD | Not started | - |

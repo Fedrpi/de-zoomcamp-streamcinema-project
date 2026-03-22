@@ -163,7 +163,7 @@ Plans:
 
 Plans:
 - [x] 04-01-PLAN.md — Spark Structured Streaming Dockerfile, ingest.py (6 schemas + 6 queries), docker-compose + Makefile updates
-- [ ] 04-02-PLAN.md — Bronze smoke test script (test-bronze.sh/py) and Makefile test-bronze target
+- [x] 04-02-PLAN.md — Bronze smoke test script (test-bronze.sh/py) and Makefile test-bronze target
 
 ---
 

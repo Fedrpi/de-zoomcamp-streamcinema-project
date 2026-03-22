@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
 status: unknown
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-03-22T19:56:04.038Z"
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-03-22T19:59:09.823Z"
 progress:
   total_phases: 8
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 8
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # Project State
@@ -50,6 +50,7 @@ Plan: 2 of 2
 | Phase 03-cdc-pipeline P01 | 1 | 2 tasks | 4 files |
 | Phase 03-cdc-pipeline P02 | 84s | 2 tasks | 2 files |
 | Phase 04-bronze-ingestion P01 | 15min | 2 tasks | 4 files |
+| Phase 04-bronze-ingestion P02 | 2min | 1 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -81,6 +82,8 @@ Recent decisions affecting current work:
 - [Phase 04-bronze-ingestion]: Kafka JAR via --packages (thin JAR needs transitive deps); Iceberg fat JAR pre-baked in Docker image
 - [Phase 04-bronze-ingestion]: spark.streams.awaitAnyTermination() for concurrent multi-query management in PySpark
 - [Phase 04-bronze-ingestion]: startingOffsets=earliest + S3A checkpoints per topic for at-least-once delivery with resume on restart
+- [Phase 04-bronze-ingestion]: Single PySpark script for all 6 tables: one SparkSession for all checks, avoids per-table container startup overhead
+- [Phase 04-bronze-ingestion]: docker compose run --rm --no-deps with bind-mount for test script: spawns isolated test container without restarting deps
 
 ### Pending Todos
 
@@ -94,6 +97,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T19:56:04.036Z
-Stopped at: Completed 04-01-PLAN.md
+Last session: 2026-03-22T19:59:09.821Z
+Stopped at: Completed 04-02-PLAN.md
 Resume file: None

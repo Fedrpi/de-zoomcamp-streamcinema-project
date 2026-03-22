@@ -95,4 +95,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-22 after Phase 03 complete — CDC pipeline infrastructure implemented (Debezium connectors, Kafka topic pre-creation, registration script)*
+*Last updated: 2026-03-22 after Phase 04 complete — Bronze ingestion layer implemented (Spark Structured Streaming app reading 6 Kafka topics into Iceberg Bronze tables on MinIO, smoke test suite)*

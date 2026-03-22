@@ -54,6 +54,9 @@ recreate-connectors:  ## Delete and re-register all Debezium connectors (NAME=co
 	  bash scripts/register-connectors.sh; \
 	fi
 
+test-bronze:  ## Smoke test: verify all 6 Bronze Iceberg tables have rows and metadata columns
+	@bash scripts/test-bronze.sh
+
 test-connectors:  ## Smoke test: insert test data, verify CDC messages on Kafka topics
 	@echo "CDC smoke test — inserting test rows..."
 	@PGPASSWORD=$(POSTGRES_PASSWORD) $(COMPOSE) exec -T postgres \
@@ -112,4 +115,4 @@ print(len(bad))" 2>/dev/null || echo "99"); \
 	@echo ""
 	@echo "Setup complete. Run 'make status' to verify."
 
-.PHONY: help build-smt build-streaming up down reset seed status logs connectors recreate-connectors test-connectors setup
+.PHONY: help build-smt build-streaming up down reset seed status logs connectors recreate-connectors test-bronze test-connectors setup

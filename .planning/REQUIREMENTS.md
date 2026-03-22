@@ -1,8 +1,8 @@
 # Requirements: StreamCinema DE Platform v1.0
 
 **Milestone:** v1.0 Full Build
-**Status:** Defined 2026-03-21
-**Total:** 22 requirements (20 active + 1 optional + 1 future)
+**Status:** Updated 2026-03-22 (CDC-04 added, CDC-01/02/INFRA-02 revised)
+**Total:** 23 requirements (21 active + 1 optional + 1 future)
 
 ---
 
@@ -45,15 +45,17 @@ kafka + iceberg-rest → spark-streaming
 
 ### INFRA-02: Makefile convenience targets
 ```
-make up          # docker-compose up -d
-make down        # docker-compose down
-make reset       # docker-compose down -v && make up  (destroys volumes)
-make seed        # run data generator (docker-compose --profile seed up data-generator)
-make status      # docker-compose ps
-make logs        # docker-compose logs -f (optionally: make logs SERVICE=kafka)
-make connectors  # register Debezium connectors via REST API
-make setup       # up + wait + seed + connectors (full first-time setup)
-make help        # self-documenting target list
+make up                   # docker-compose up -d
+make down                 # docker-compose down
+make reset                # docker-compose down -v && make up  (destroys volumes)
+make seed                 # run data generator (docker-compose --profile seed up data-generator)
+make status               # docker-compose ps
+make logs                 # docker-compose logs -f (optionally: make logs SERVICE=kafka)
+make connectors           # register Debezium connectors via REST API
+make recreate-connectors  # delete + re-register all connectors (NAME=<name> for one)
+make build-smt            # build UnifyDebeziumRecord SMT JAR via Docker Maven
+make setup                # build-smt + up + wait + connectors (full first-time setup)
+make help                 # self-documenting target list
 ```
 
 **Phase:** 1 (Infrastructure Foundation)
@@ -106,10 +108,11 @@ Debezium captures PostgreSQL WAL changes and publishes to Kafka.
 
 **Config requirements:**
 - Plugin: `pgoutput` (native, no extra install)
-- SMT: `ExtractNewRecordState` (flatten envelope, add `__op`, `__ts_ms`)
+- SMT: `UnifyDebeziumRecord` (custom — see CDC-04; replaces `ExtractNewRecordState`)
 - Topics: `dbserver1.public.users`, `dbserver1.public.subscriptions`, `dbserver1.public.payments`
 - Snapshot mode: `initial` (full snapshot on first connect, then streaming WAL)
-- DELETE handling: `rewrite` mode (preserves DELETE events with NULL fields, adds `__deleted=true`)
+- Schema in messages: disabled (`value.converter.schemas.enable: false`)
+- Publication: `debezium_publication` pre-created idempotently by `register-connectors.sh`
 
 **Postgres prerequisites:** `wal_level=logical`, dedicated `debezium` user with REPLICATION LOGIN.
 
@@ -122,8 +125,43 @@ Debezium captures MongoDB change stream events and publishes to Kafka.
 
 **Config requirements:**
 - `capture.mode: change_streams_update_full` (full document in `after` on updates)
+- SMT: `UnifyDebeziumRecord` (custom — see CDC-04)
 - Topic: `mongoserver1.streamcinema.films`
+- Schema in messages: disabled (`value.converter.schemas.enable: false`)
 - MongoDB must be in replica set mode (`--replSet rs0`, initialized before connector starts)
+
+**Phase:** 3 (CDC Pipeline)
+
+---
+
+### CDC-04: Unified CDC message format
+All CDC topics (Postgres and MongoDB) produce messages in an identical schemaless JSON format, enabling a single Spark handler for all sources.
+
+**Message contract:**
+```json
+{
+  "op":     "c" | "u" | "d" | "r",
+  "ts_ms":  <epoch ms>,
+  "source": "<table or collection name>",
+  "before": { ...fields... } | null,
+  "after":  { ...fields... } | null
+}
+```
+
+**Field semantics per operation:**
+
+| op | before | after |
+|----|--------|-------|
+| `c` (insert) | null | new record |
+| `u` (update) | old record | new record |
+| `d` (delete) | old record | null |
+| `r` (snapshot) | null | record |
+
+**Implementation:** `com.streamcinema.smt.UnifyDebeziumRecord` Kafka Connect SMT (`smt/` directory). Built via `make build-smt` (Docker Maven, no local Maven required). JAR mounted into Debezium container at `/kafka/connect/streamcinema-smt/`.
+
+**MongoDB specifics:** `_id.$oid` renamed to `id` (string); arrays preserved as-is.
+
+**Downstream contract:** Phase 4 Bronze ingestion reads `op`, `ts_ms`, `source` as top-level fields and deserialises `before`/`after` as nested structs. No `__deleted`, `__op`, or `__source_ts_ms` fields.
 
 **Phase:** 3 (CDC Pipeline)
 
@@ -397,11 +435,11 @@ ClickHouse as optional query layer for Gold data marts. Include if it adds clear
 |-------|-----------|--------------|
 | 1 | Infrastructure Foundation | INFRA-01, INFRA-02 |
 | 2 | Synthetic Data Generators | DATA-01, DATA-02, DATA-03 |
-| 3 | CDC Pipeline | CDC-01, CDC-02, CDC-03 |
+| 3 | CDC Pipeline | CDC-01, CDC-02, CDC-03, CDC-04 |
 | 4 | Bronze Layer Ingestion | LAKE-01, LAKE-02 |
 | 5 | dbt Transformations | LAKE-03, LAKE-04, DBT-01, DBT-02 |
 | 6 | Airflow Orchestration | ORCH-01, ORCH-02, ORCH-03 |
 | 7 | Streamlit Dashboard | DASH-01, DASH-02, DASH-03 |
 | 8 | Documentation & Polish | DOCS-01, DOCS-02 |
 
-**Coverage:** 20/20 active requirements mapped. 0 unmapped. OPT-01 deferred.
+**Coverage:** 21/21 active requirements mapped. 0 unmapped. OPT-01 deferred.

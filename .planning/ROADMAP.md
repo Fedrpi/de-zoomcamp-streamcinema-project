@@ -7,7 +7,7 @@ The v1.0 Full Build delivers a complete, reproducible, end-to-end data engineeri
 ## Milestone: v1.0 Full Build
 
 **Goal:** Build the complete StreamCinema DE platform from first `docker-compose.yml` line to working business dashboard.
-**Requirements covered:** 20 active requirements (INFRA-01/02, DATA-01/02/03, CDC-01/02/03, LAKE-01/02/03/04, DBT-01/02, ORCH-01/02/03, DASH-01/02/03, DOCS-01/02)
+**Requirements covered:** 21 active requirements (INFRA-01/02, DATA-01/02/03, CDC-01/02/03/04, LAKE-01/02/03/04, DBT-01/02, ORCH-01/02/03, DASH-01/02/03, DOCS-01/02)
 **Deferred:** OPT-01 (ClickHouse) — optional, out of v1.0 scope
 
 ---
@@ -109,23 +109,27 @@ Plans:
 ---
 
 ### Phase 3: CDC Pipeline
-**Goal:** Debezium captures all Postgres table changes and MongoDB film catalog changes and delivers them to pre-created Kafka topics, including correct handling of DELETE events.
+**Goal:** Debezium captures all Postgres table changes and MongoDB film catalog changes and delivers them to pre-created Kafka topics in a unified message format consumable by a single Spark handler.
 **Depends on:** Phase 1, Phase 2
-**Requirements:** CDC-01, CDC-02, CDC-03
+**Requirements:** CDC-01, CDC-02, CDC-03, CDC-04
 **Complexity:** M
 
 **Key deliverables:**
 - 6 Kafka topics pre-created with explicit partition counts (no auto-create)
-- Debezium PostgreSQL connector config with `pgoutput`, `ExtractNewRecordState` SMT, `rewrite` DELETE mode
-- Debezium MongoDB connector config with `change_streams_update_full` capture mode
-- `make connectors` target that registers both connectors via Debezium REST API
+- Debezium PostgreSQL connector with `pgoutput`, custom `UnifyDebeziumRecord` SMT, schema disabled
+- Debezium MongoDB connector with `change_streams_update_full`, same SMT applied
+- `UnifyDebeziumRecord` custom Kafka Connect SMT (`smt/`) — unified `{op, ts_ms, source, before, after}` format for both sources
+- `make build-smt` — builds SMT JAR via Docker Maven (no local Maven required)
+- `make connectors` — creates Postgres publication idempotently, then registers both connectors
+- `make recreate-connectors [NAME=<connector>]` — delete + re-register one or all connectors
 
 **Success Criteria** (what must be TRUE):
   1. Debezium connector status endpoint returns `RUNNING` for both connectors after `make connectors`
-  2. Inserting a row into Postgres `users` produces a message on `dbserver1.public.users` within seconds
-  3. Deleting a Postgres row produces a message with `__deleted=true` and non-null primary key on the topic
-  4. Updating a MongoDB film document produces a full-document message on `mongoserver1.streamcinema.films`
+  2. Messages on all CDC topics match the unified format: top-level `op`, `ts_ms`, `source`; nested `before`/`after`
+  3. Inserting a row into Postgres `users` produces `{"op":"c", "source":"users", "before":null, "after":{...}}` within seconds
+  4. Updating a MongoDB film document produces `{"op":"u", "source":"films", "before":{...}, "after":{...}}`
   5. All 6 Kafka topics exist with the correct partition counts
+  6. `make build-smt && make recreate-connectors` on a clean state produces correct messages without manual steps
 
 **Plans:** 2/2 plans complete
 
@@ -146,6 +150,7 @@ Plans:
 - Spark Structured Streaming application (`spark-streaming` service): one streaming query per topic, `processingTime("30 seconds")` trigger, `append` output mode
 - Checkpoint locations at `s3a://warehouse/checkpoints/<topic>/` — enables resume after restart with no data loss
 - Metadata columns on every Bronze row: `_kafka_offset`, `_kafka_partition`, `_ingested_at`, `_source_topic`
+- CDC message schema: `op`, `ts_ms`, `source` (top-level) + `before`/`after` (nested structs per CDC-04 contract)
 - All Bronze tables registered in JDBC-backed Iceberg REST catalog (state persists across restarts)
 
 **Success Criteria** (what must be TRUE):

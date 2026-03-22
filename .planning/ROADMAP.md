@@ -159,7 +159,11 @@ Plans:
   3. Restarting the `spark-streaming` container resumes from Spark checkpoint (no data loss, minimal duplicates)
   4. DELETE events from CDC appear as rows with NULL non-key fields and `__deleted=true` in Bronze
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — Spark Structured Streaming Dockerfile, ingest.py (6 schemas + 6 queries), docker-compose + Makefile updates
+- [ ] 04-02-PLAN.md — Bronze smoke test script (test-bronze.sh/py) and Makefile test-bronze target
 
 ---
 
@@ -298,7 +302,7 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 | 1. Infrastructure Foundation | 2/2 | Complete   | 2026-03-21 |
 | 2. Synthetic Data Generators | 0/2 | Planned | - |
 | 3. CDC Pipeline | 2/2 | Complete   | 2026-03-22 |
-| 4. Bronze Layer Ingestion | 0/TBD | Not started | - |
+| 4. Bronze Layer Ingestion | 0/2 | Planned | - |
 | 5. dbt Transformations | 0/TBD | Not started | - |
 | 6. Airflow Orchestration | 0/TBD | Not started | - |
 | 7. Streamlit Dashboard | 0/TBD | Not started | - |

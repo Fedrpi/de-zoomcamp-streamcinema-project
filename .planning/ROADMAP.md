@@ -20,7 +20,7 @@ The v1.0 Full Build delivers a complete, reproducible, end-to-end data engineeri
 
 - [x] **Phase 1: Infrastructure Foundation** — docker-compose stack with all 14 services healthy (completed 2026-03-21)
 - [ ] **Phase 2: Synthetic Data Generators** — realistic data seeded into Postgres, MongoDB, and Kafka
-- [ ] **Phase 3: CDC Pipeline** — Debezium capturing Postgres WAL + MongoDB change streams into Kafka
+- [x] **Phase 3: CDC Pipeline** — Debezium capturing Postgres WAL + MongoDB change streams into Kafka (completed 2026-03-22)
 - [ ] **Phase 4: Bronze Layer Ingestion** — Spark Structured Streaming writing all 6 Kafka topics to Iceberg Bronze on MinIO
 - [ ] **Phase 5: dbt Transformations** — dimensional model (SCD Type 2 dims + facts) in Silver, star schema marts in Gold via dbt-spark
 - [ ] **Phase 6: Airflow Orchestration** — daily dbt DAG, health-check DAG, and Iceberg maintenance DAG running
@@ -127,11 +127,11 @@ Plans:
   4. Updating a MongoDB film document produces a full-document message on `mongoserver1.streamcinema.films`
   5. All 6 Kafka topics exist with the correct partition counts
 
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
 Plans:
 - [x] 03-01-PLAN.md — kafka-init service, Postgres publication SQL, Debezium connector JSON configs
-- [ ] 03-02-PLAN.md — register-connectors.sh script, Makefile connectors + test-connectors targets
+- [x] 03-02-PLAN.md — register-connectors.sh script, Makefile connectors + test-connectors targets
 
 ---
 
@@ -292,7 +292,7 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 |-------|----------------|--------|-----------|
 | 1. Infrastructure Foundation | 2/2 | Complete   | 2026-03-21 |
 | 2. Synthetic Data Generators | 0/2 | Planned | - |
-| 3. CDC Pipeline | 1/2 | In Progress|  |
+| 3. CDC Pipeline | 2/2 | Complete   | 2026-03-22 |
 | 4. Bronze Layer Ingestion | 0/TBD | Not started | - |
 | 5. dbt Transformations | 0/TBD | Not started | - |
 | 6. Airflow Orchestration | 0/TBD | Not started | - |

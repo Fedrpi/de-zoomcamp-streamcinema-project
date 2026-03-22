@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
 status: unknown
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-03-22T09:11:16.233Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-03-22T09:14:39.235Z"
 progress:
   total_phases: 8
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 6
-  completed_plans: 5
+  completed_plans: 6
 ---
 
 # Project State
@@ -48,6 +48,7 @@ Plan: 2 of 2
 | Phase 02-synthetic-data-generators P01 | 2min | 2 tasks | 5 files |
 | Phase 02 P02 | 5min | 2 tasks | 1 files |
 | Phase 03-cdc-pipeline P01 | 1 | 2 tasks | 4 files |
+| Phase 03-cdc-pipeline P02 | 84s | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -74,6 +75,8 @@ Recent decisions affecting current work:
 - [Phase 02]: Client-side UUID generation in seed.py for user_ids — avoids SELECT-after-INSERT round trip for 100K IDs
 - [Phase 03-cdc-pipeline]: publication.autocreate.mode=disabled + pre-created debezium_publication in initdb.d avoids superuser requirement for debezium user
 - [Phase 03-cdc-pipeline]: kafka-init uses restart: on-failure (handles transient Kafka startup failures); 6 topics pre-created with --if-not-exists for idempotency
+- [Phase 03-cdc-pipeline]: test-connectors is standalone (D-11) — not called by make setup, avoids blocking setup on live Kafka check
+- [Phase 03-cdc-pipeline]: python3 -c used for JSON parsing in register-connectors.sh — jq not guaranteed present on macOS
 
 ### Pending Todos
 
@@ -87,6 +90,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T09:11:16.231Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-03-22T09:14:39.233Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None

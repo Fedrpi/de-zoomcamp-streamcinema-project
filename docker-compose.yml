@@ -219,6 +219,8 @@ services:
       CONFIG_STORAGE_TOPIC: _debezium_configs
       OFFSET_STORAGE_TOPIC: _debezium_offsets
       STATUS_STORAGE_TOPIC: _debezium_status
+    volumes:
+      - ./smt/target/streamcinema-smt-1.0.jar:/kafka/connect/streamcinema-smt/streamcinema-smt.jar
     ports:
       - "8083:8083"
     healthcheck:

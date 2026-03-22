@@ -8,6 +8,10 @@
     "capture.mode": "change_streams_update_full",
     "snapshot.mode": "initial",
     "database.include.list": "streamcinema",
-    "collection.include.list": "streamcinema.films"
+    "collection.include.list": "streamcinema.films",
+    "key.converter.schemas.enable": "false",
+    "value.converter.schemas.enable": "false",
+    "transforms": "unify",
+    "transforms.unify.type": "com.streamcinema.smt.UnifyDebeziumRecord"
   }
 }

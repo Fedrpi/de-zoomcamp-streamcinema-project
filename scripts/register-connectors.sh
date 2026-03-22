@@ -70,7 +70,11 @@ ensure_pg_publication() {
   PGPASSWORD="$POSTGRES_PASSWORD" psql \
     -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" \
     -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-    -c "CREATE PUBLICATION IF NOT EXISTS debezium_publication FOR TABLE users, subscriptions, payments;"
+    -c "DO \$\$ BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'debezium_publication') THEN
+            CREATE PUBLICATION debezium_publication FOR TABLE users, subscriptions, payments;
+          END IF;
+        END \$\$;"
 
   # Verify
   COUNT=$(PGPASSWORD="$POSTGRES_PASSWORD" psql \

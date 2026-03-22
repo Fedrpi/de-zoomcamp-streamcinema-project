@@ -6,6 +6,14 @@ help:  ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 	  awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
+build-smt:  ## Build the Debezium SMT JAR via Docker (run once before 'make up')
+	docker run --rm \
+	  -v "$(PWD)/smt:/app" \
+	  -w /app \
+	  maven:3.9-eclipse-temurin-17 \
+	  mvn package -q -DskipTests
+
+
 up:  ## Start all services (docker compose up -d)
 	$(COMPOSE) up -d
 
@@ -77,7 +85,7 @@ test-connectors:  ## Smoke test: insert test data, verify CDC messages on Kafka 
 	  "db.getSiblingDB('streamcinema').films.deleteOne({title:'CDC Smoke Test Film'});"
 	@echo "CDC smoke test complete."
 
-setup: up  ## Full first-time setup: up + wait + seed + connectors
+setup: build-smt up  ## Full first-time setup: build-smt + up + wait + seed + connectors
 	@echo "Waiting for all services to be healthy..."
 	@for i in $$(seq 1 60); do \
 	  UNHEALTHY=$$($(COMPOSE) ps --format json 2>/dev/null | python3 -c "\
@@ -101,4 +109,4 @@ print(len(bad))" 2>/dev/null || echo "99"); \
 	@echo ""
 	@echo "Setup complete. Run 'make status' to verify."
 
-.PHONY: help up down reset seed status logs connectors recreate-connectors test-connectors setup
+.PHONY: help build-smt up down reset seed status logs connectors recreate-connectors test-connectors setup

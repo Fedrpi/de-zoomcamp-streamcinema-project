@@ -2,6 +2,11 @@
 set -euo pipefail
 
 DEBEZIUM_URL="${DEBEZIUM_URL:-http://localhost:8083}"
+POSTGRES_HOST="${POSTGRES_HOST:-localhost}"
+POSTGRES_PORT="${POSTGRES_PORT:-5432}"
+POSTGRES_USER="${POSTGRES_USER:-postgres}"
+POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-changeme}"
+POSTGRES_DB="${POSTGRES_DB:-streamcinema}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CONNECTOR_DIR="$(dirname "$SCRIPT_DIR")/connectors"
 
@@ -59,6 +64,29 @@ print(data.get('connector', {}).get('state', 'UNKNOWN'))
   echo "Connector $name status: TIMEOUT (never reached RUNNING after 60s)"
   return 1
 }
+
+ensure_pg_publication() {
+  echo "Ensuring Postgres publication exists..."
+  PGPASSWORD="$POSTGRES_PASSWORD" psql \
+    -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" \
+    -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -c "CREATE PUBLICATION IF NOT EXISTS debezium_publication FOR TABLE users, subscriptions, payments;"
+
+  # Verify
+  COUNT=$(PGPASSWORD="$POSTGRES_PASSWORD" psql \
+    -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" \
+    -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -tAc "SELECT count(*) FROM pg_publication WHERE pubname = 'debezium_publication';" 2>/dev/null || echo "0")
+
+  if [ "$COUNT" != "1" ]; then
+    echo "ERROR: Failed to create debezium_publication in Postgres"
+    exit 1
+  fi
+  echo "Publication debezium_publication: OK"
+}
+
+# Ensure Postgres publication exists before registering Debezium connector
+ensure_pg_publication
 
 # Register both connectors
 register_connector "postgres-connector" "$CONNECTOR_DIR/postgres-connector.json"

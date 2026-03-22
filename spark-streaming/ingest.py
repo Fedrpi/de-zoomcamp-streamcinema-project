@@ -51,6 +51,12 @@ spark = (
     # using the container hostname (unresolvable). Force loopback instead.
     .config("spark.driver.host", "localhost")
     .config("spark.driver.bindAddress", "0.0.0.0")
+    # Iceberg S3FileIO (AWS SDK v2) — point to MinIO instead of real AWS
+    .config("spark.sql.catalog.rest.s3.endpoint", "http://minio:9000")
+    .config("spark.sql.catalog.rest.s3.path-style-access", "true")
+    .config("spark.sql.catalog.rest.s3.access-key-id", minio_user)
+    .config("spark.sql.catalog.rest.s3.secret-access-key", minio_password)
+    .config("spark.sql.catalog.rest.s3.region", "us-east-1")
     .getOrCreate()
 )
 

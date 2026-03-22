@@ -340,6 +340,10 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      # AWS SDK v2 (iceberg-aws-bundle) requires a region even for MinIO
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "true"]

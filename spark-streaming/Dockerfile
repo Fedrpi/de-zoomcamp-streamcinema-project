@@ -18,6 +18,8 @@ RUN wget -q \
     wget -q "https://repo1.maven.org/maven2/org/xerial/snappy/snappy-java/1.1.10.5/snappy-java-1.1.10.5.jar" \
     -O /opt/spark/jars/snappy-java-1.1.10.5.jar && \
     wget -q "https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.0/jsr305-3.0.0.jar" \
-    -O /opt/spark/jars/jsr305-3.0.0.jar
+    -O /opt/spark/jars/jsr305-3.0.0.jar && \
+    wget -q "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/1.10.1/iceberg-aws-bundle-1.10.1.jar" \
+    -O /opt/spark/jars/iceberg-aws-bundle-1.10.1.jar
 COPY ingest.py /opt/spark/work-dir/ingest.py
 USER spark

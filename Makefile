@@ -19,6 +19,12 @@ build-streaming:  ## Build the Spark Structured Streaming Docker image
 build-thrift:  ## Build Spark Thrift Server image (shared with streaming)
 	$(COMPOSE) build spark-thrift
 
+start-streaming:  ## Start Spark Structured Streaming (Bronze ingestion)
+	$(COMPOSE) up -d spark-streaming
+
+stop-streaming:  ## Stop Spark Structured Streaming
+	$(COMPOSE) stop spark-streaming
+
 dbt-deps:  ## Install dbt packages (dbt_utils) — run once after build
 	$(COMPOSE) exec spark-thrift dbt deps --profiles-dir /opt/dbt --project-dir /opt/dbt
 
@@ -130,4 +136,4 @@ print(len(bad))" 2>/dev/null || echo "99"); \
 	@echo ""
 	@echo "Setup complete. Run 'make status' to verify."
 
-.PHONY: help build-smt build-streaming build-thrift up down reset seed status logs connectors recreate-connectors test-bronze test-connectors dbt-deps dbt-run dbt-test dbt-debug setup
+.PHONY: help build-smt build-streaming build-thrift start-streaming stop-streaming up down reset seed status logs connectors recreate-connectors test-bronze test-connectors dbt-deps dbt-run dbt-test dbt-debug setup

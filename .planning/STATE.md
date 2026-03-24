@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
-status: unknown
-stopped_at: Phase 5 context gathered
-last_updated: "2026-03-24T19:48:12.112Z"
+status: Ready to execute
+stopped_at: "Completed 05-01: Spark Thrift Server Infrastructure and dbt Project Scaffold"
+last_updated: "2026-03-24T20:38:15.720Z"
 progress:
   total_phases: 8
   completed_phases: 4
-  total_plans: 8
+  total_plans: 12
   completed_plans: 8
 ---
 
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-21)
 
 **Core value:** Fully reproducible, end-to-end DE pipeline — CDC ingestion through Kafka to dbt/Iceberg, with visible business insights in Streamlit.
-**Current focus:** Phase 04 — bronze-ingestion
+**Current focus:** Phase 05 — dbt-transformations
 
 ## Current Position
 
-Phase: 5
-Plan: Not started
+Phase: 05 (dbt-transformations) — EXECUTING
+Plan: 2 of 4
 
 ## Performance Metrics
 
@@ -51,6 +51,7 @@ Plan: Not started
 | Phase 03-cdc-pipeline P02 | 84s | 2 tasks | 2 files |
 | Phase 04-bronze-ingestion P01 | 15min | 2 tasks | 4 files |
 | Phase 04-bronze-ingestion P02 | 2min | 1 tasks | 3 files |
+| Phase 05-dbt-transformations P01 | 5min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -84,6 +85,9 @@ Recent decisions affecting current work:
 - [Phase 04-bronze-ingestion]: startingOffsets=earliest + S3A checkpoints per topic for at-least-once delivery with resume on restart
 - [Phase 04-bronze-ingestion]: Single PySpark script for all 6 tables: one SparkSession for all checks, avoids per-table container startup overhead
 - [Phase 04-bronze-ingestion]: docker compose run --rm --no-deps with bind-mount for test script: spawns isolated test container without restarting deps
+- [Phase 05-dbt-transformations]: Shared Spark Dockerfile for spark-streaming + spark-thrift (D-12): one image with Kafka JARs + dbt-spark, spark-thrift runs HiveThriftServer2
+- [Phase 05-dbt-transformations]: profiles.yml host=spark-thrift (D-17): Docker network alias enables Phase 6 Airflow reuse of same profiles.yml without modification
+- [Phase 05-dbt-transformations]: dbt runs via docker exec inside spark-thrift container (D-19): bind-mount ./dbt:/opt/dbt, eliminates separate dbt container
 
 ### Pending Todos
 
@@ -97,6 +101,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-24T19:48:12.104Z
-Stopped at: Phase 5 context gathered
-Resume file: .planning/phases/05-dbt-transformations/05-CONTEXT.md
+Last session: 2026-03-24T20:38:15.717Z
+Stopped at: Completed 05-01: Spark Thrift Server Infrastructure and dbt Project Scaffold
+Resume file: None

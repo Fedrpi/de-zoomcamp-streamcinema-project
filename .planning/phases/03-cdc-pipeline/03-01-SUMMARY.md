@@ -113,3 +113,13 @@ None - no external service configuration required.
 ---
 *Phase: 03-cdc-pipeline*
 *Completed: 2026-03-22*
+
+## Self-Check: PASSED
+
+- FOUND: docker-compose.yml
+- FOUND: postgres/init/03-debezium-publication.sql
+- FOUND: connectors/postgres-connector.json
+- FOUND: connectors/mongo-connector.json
+- FOUND: .planning/phases/03-cdc-pipeline/03-01-SUMMARY.md
+- FOUND: commit 5921c7c (Task 1)
+- FOUND: commit 28fbba4 (Task 2)

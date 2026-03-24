@@ -234,22 +234,83 @@ services:
 
   # ──────────────────────────────────────────────
   # SPARK-THRIFT — Spark Thrift Server for SQL access to Iceberg
-  # Phase 1 placeholder: tail -f /dev/null; actual config in Phase 5
+  # Shares Dockerfile with spark-streaming (D-12: shared image with dbt installed)
+  # Runs HiveThriftServer2 as foreground process (Research Pattern 1)
+  # dbt runs inside this container via docker exec (D-19: bind-mount /opt/dbt)
   # ──────────────────────────────────────────────
   spark-thrift:
-    image: apache/spark:3.5.8-java17-python3  # verified 2026-03-21
+    build:
+      context: ./spark-streaming
+      dockerfile: Dockerfile
     depends_on:
       iceberg-rest:
         condition: service_healthy
-    command: ["tail", "-f", "/dev/null"]
+    command:
+      - /opt/entrypoint.sh
+      - driver
+      - --class
+      - org.apache.spark.sql.hive.thriftserver.HiveThriftServer2
+      - --name
+      - "StreamCinema Thrift Server"
+      - --master
+      - local[2]
+      - --driver-memory
+      - 1g
+      - --conf
+      - spark.sql.shuffle.partitions=8
+      - --conf
+      - spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+      - --conf
+      - spark.sql.catalog.rest=org.apache.iceberg.spark.SparkCatalog
+      - --conf
+      - spark.sql.catalog.rest.type=rest
+      - --conf
+      - spark.sql.catalog.rest.uri=http://iceberg-rest:8181
+      - --conf
+      - spark.sql.catalog.rest.s3.endpoint=http://minio:9000
+      - --conf
+      - spark.sql.catalog.rest.s3.path-style-access=true
+      - --conf
+      - spark.sql.catalog.rest.s3.access-key-id=${MINIO_ROOT_USER}
+      - --conf
+      - spark.sql.catalog.rest.s3.secret-access-key=${MINIO_ROOT_PASSWORD}
+      - --conf
+      - spark.sql.catalog.rest.s3.region=us-east-1
+      - --conf
+      - spark.hadoop.fs.s3a.endpoint=http://minio:9000
+      - --conf
+      - spark.hadoop.fs.s3a.access.key=${MINIO_ROOT_USER}
+      - --conf
+      - spark.hadoop.fs.s3a.secret.key=${MINIO_ROOT_PASSWORD}
+      - --conf
+      - spark.hadoop.fs.s3a.path.style.access=true
+      - --conf
+      - spark.hadoop.fs.s3a.connection.ssl.enabled=false
+      - --conf
+      - spark.hadoop.fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
+      - --conf
+      - spark.driver.host=localhost
+      - --conf
+      - spark.driver.bindAddress=0.0.0.0
+      - --hiveconf
+      - hive.server2.thrift.bind.host=0.0.0.0
+      - --hiveconf
+      - hive.server2.thrift.port=10000
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     ports:
       - "10000:10000"
       - "4040:4040"
+    volumes:
+      - ./dbt:/opt/dbt
     healthcheck:
-      test: ["CMD-SHELL", "true"]
+      test: ["CMD-SHELL", "python3 -c \"import socket; s=socket.create_connection(('localhost',10000),2); s.close()\""]
       interval: 30s
       timeout: 10s
-      retries: 3
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
     networks:
       - streamcinema
 

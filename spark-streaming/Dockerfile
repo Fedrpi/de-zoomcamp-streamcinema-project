@@ -21,5 +21,8 @@ RUN wget -q \
     -O /opt/spark/jars/jsr305-3.0.0.jar && \
     wget -q "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/1.10.1/iceberg-aws-bundle-1.10.1.jar" \
     -O /opt/spark/jars/iceberg-aws-bundle-1.10.1.jar
+# Install dbt-spark for Thrift Server access (shared by spark-thrift service)
+# pure-sasl included since dbt-spark 1.6.2 — no libsasl2-dev needed
+RUN pip install --no-cache-dir "dbt-spark[PyHive]==1.10.1" "dbt-utils==1.3.3"
 COPY ingest.py /opt/spark/work-dir/ingest.py
 USER spark

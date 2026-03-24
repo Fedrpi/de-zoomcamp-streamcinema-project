@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
-status: Ready to execute
-stopped_at: "Completed 05-03: Silver Layer Models"
-last_updated: "2026-03-24T20:46:08.498Z"
+status: Ready to plan
+stopped_at: "Completed 05-04: Gold Layer Models"
+last_updated: "2026-03-24T20:50:29.347Z"
 progress:
   total_phases: 8
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 12
-  completed_plans: 11
+  completed_plans: 12
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-03-21)
 
 ## Current Position
 
-Phase: 05 (dbt-transformations) — EXECUTING
-Plan: 4 of 4
+Phase: 6
+Plan: Not started
 
 ## Performance Metrics
 
@@ -54,6 +54,7 @@ Plan: 4 of 4
 | Phase 05-dbt-transformations P01 | 5min | 2 tasks | 10 files |
 | Phase 05-dbt-transformations P02 | 70s | 2 tasks | 8 files |
 | Phase 05-dbt-transformations P03 | 8min | 2 tasks | 8 files |
+| Phase 05-dbt-transformations P04 | 5min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -94,6 +95,9 @@ Recent decisions affecting current work:
 - [Phase 05-dbt-transformations]: SCD2 NULL-key INSERT trick: new_versions rows get NULL surrogate key so MERGE never matches, forcing INSERT; close rows carry real SK to UPDATE existing row
 - [Phase 05-dbt-transformations]: fact_payments CDC filter op IN ('c','r') only: update/delete events do not create new payment fact rows — prevents double-counting revenue
 - [Phase 05-dbt-transformations]: fact_payments joins dim_subscriptions via user_id (not subscription_id): stg_payments has no subscription_id FK, link resolved via user_id + is_current=TRUE
+- [Phase 05]: Gold enriched facts join Silver facts on surrogate keys (user_sk, film_sk): Silver fact models already resolved natural keys to SKs, so Gold joins on SK directly with is_current=TRUE
+- [Phase 05]: mart_film_metrics uses CURRENT_DATE() as snapshot_date: produces one row per current film with today's aggregated metrics; dashboard reads latest partition
+- [Phase 05]: mart_regional_popularity uses du.country (user country) not df.country: DASH-03 requires viewer region breakdown
 
 ### Pending Todos
 
@@ -107,6 +111,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-24T20:46:08.495Z
-Stopped at: Completed 05-03: Silver Layer Models
+Last session: 2026-03-24T20:49:40.016Z
+Stopped at: Completed 05-04: Gold Layer Models
 Resume file: None

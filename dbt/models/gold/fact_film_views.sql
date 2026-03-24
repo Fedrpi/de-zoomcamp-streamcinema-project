@@ -2,7 +2,7 @@
   config(
     materialized = 'table',
     file_format = 'iceberg',
-    partition_by = {'field': 'event_date', 'data_type': 'date'}
+    partition_by = ['event_date']
   )
 }}
 

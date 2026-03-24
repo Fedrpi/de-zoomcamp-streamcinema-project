@@ -71,7 +71,7 @@ merge_source AS (
 
     -- New version rows: NULL key forces INSERT
     SELECT
-        NULL AS user_sk,
+        CAST(NULL AS STRING) AS user_sk,
         user_id,
         email,
         name,

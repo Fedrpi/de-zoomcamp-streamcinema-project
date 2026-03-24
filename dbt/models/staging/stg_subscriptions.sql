@@ -1,5 +1,5 @@
 WITH raw AS (
-    SELECT * FROM {{ source('bronze', 'subscriptions_raw') }}
+    SELECT * FROM rest.bronze.subscriptions_raw
 ),
 
 unpacked AS (

@@ -15,7 +15,7 @@ models:
         tests:
           - not_null
 
-  - name: fact_ratings
+  - name: fact_ratings_enriched
     description: "Enriched rating events denormalized with film and user attributes. One row per rating event. Partitioned by event_date."
     columns:
       - name: rating_sk

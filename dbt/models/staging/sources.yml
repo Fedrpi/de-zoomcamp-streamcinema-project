@@ -2,7 +2,6 @@ version: 2
 
 sources:
   - name: bronze
-    database: rest
     schema: bronze
     tables:
       - name: users_raw

@@ -3,7 +3,7 @@
     materialized = 'incremental',
     file_format = 'iceberg',
     incremental_strategy = 'append',
-    partition_by = {'field': 'event_date', 'data_type': 'date'}
+    partition_by = ['event_date']
   )
 }}
 

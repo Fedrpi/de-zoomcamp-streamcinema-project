@@ -73,7 +73,7 @@ merge_source AS (
 
     -- New version rows: NULL key forces INSERT
     SELECT
-        NULL AS subscription_sk,
+        CAST(NULL AS STRING) AS subscription_sk,
         subscription_id,
         user_id,
         tier,

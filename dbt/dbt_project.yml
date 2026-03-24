@@ -11,7 +11,7 @@ packages-install-path: "dbt_packages"
 models:
   streamcinema:
     staging:
-      +materialized: view
+      +materialized: ephemeral
       +schema: bronze
     silver:
       +materialized: incremental

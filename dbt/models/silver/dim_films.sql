@@ -81,7 +81,7 @@ merge_source AS (
 
     -- New version rows: NULL key forces INSERT
     SELECT
-        NULL AS film_sk,
+        CAST(NULL AS STRING) AS film_sk,
         film_id,
         title,
         genre,

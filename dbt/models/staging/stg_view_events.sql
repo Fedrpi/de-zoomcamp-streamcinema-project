@@ -5,4 +5,4 @@ SELECT
     progress_pct,
     device,
     _ingested_at
-FROM {{ source('bronze', 'view_events_raw') }}
+FROM rest.bronze.view_events_raw

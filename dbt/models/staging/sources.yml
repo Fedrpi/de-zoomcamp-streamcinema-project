@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: bronze
+    database: rest
+    schema: bronze
+    tables:
+      - name: users_raw
+      - name: subscriptions_raw
+      - name: payments_raw
+      - name: films_raw
+      - name: view_events_raw
+      - name: rating_events_raw

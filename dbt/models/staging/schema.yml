@@ -1,0 +1,71 @@
+version: 2
+
+models:
+  - name: stg_users
+    columns:
+      - name: user_id
+        tests:
+          - not_null
+      - name: op
+        tests:
+          - not_null
+
+  - name: stg_subscriptions
+    columns:
+      - name: subscription_id
+        tests:
+          - not_null
+      - name: user_id
+        tests:
+          - not_null
+      - name: op
+        tests:
+          - not_null
+
+  - name: stg_payments
+    columns:
+      - name: payment_id
+        tests:
+          - not_null
+      - name: user_id
+        tests:
+          - not_null
+      - name: op
+        tests:
+          - not_null
+
+  - name: stg_films
+    columns:
+      - name: film_id
+        tests:
+          - not_null
+      - name: op
+        tests:
+          - not_null
+
+  - name: stg_view_events
+    columns:
+      - name: user_id
+        tests:
+          - not_null
+      - name: film_id
+        tests:
+          - not_null
+      - name: event_ts
+        tests:
+          - not_null
+
+  - name: stg_rating_events
+    columns:
+      - name: user_id
+        tests:
+          - not_null
+      - name: film_id
+        tests:
+          - not_null
+      - name: event_ts
+        tests:
+          - not_null
+      - name: stars
+        tests:
+          - not_null

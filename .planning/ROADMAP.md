@@ -189,7 +189,13 @@ Plans:
   5. `dbt test` passes all not-null and unique constraints on Silver dimension primary/surrogate keys
   6. Silver facts reference dimension surrogate keys (FK relationship verifiable via dbt relationship tests)
 
-**Plans:** TBD
+**Plans:** 4 plans
+
+Plans:
+- [ ] 05-01-PLAN.md — Shared Spark Docker image (Iceberg + dbt), spark-thrift service activation, dbt project scaffold, Makefile targets
+- [ ] 05-02-PLAN.md — 6 staging models (CDC + direct event) with sources.yml declaring Bronze tables
+- [ ] 05-03-PLAN.md — 3 SCD Type 2 dimension models + 3 append-only fact models + Silver schema.yml tests
+- [ ] 05-04-PLAN.md — 3 Gold mart models (film metrics, viewing trends, regional popularity) + Gold schema.yml
 
 ---
 
@@ -303,7 +309,7 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 | 2. Synthetic Data Generators | 0/2 | Planned | - |
 | 3. CDC Pipeline | 2/2 | Complete   | 2026-03-22 |
 | 4. Bronze Layer Ingestion | 1/2 | In Progress|  |
-| 5. dbt Transformations | 0/TBD | Not started | - |
+| 5. dbt Transformations | 0/4 | Planned | - |
 | 6. Airflow Orchestration | 0/TBD | Not started | - |
 | 7. Streamlit Dashboard | 0/TBD | Not started | - |
 | 8. Documentation & Polish | 0/TBD | Not started | - |

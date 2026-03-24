@@ -1,0 +1,106 @@
+version: 2
+
+models:
+  - name: dim_users
+    columns:
+      - name: user_sk
+        tests:
+          - not_null
+          - unique
+      - name: user_id
+        tests:
+          - not_null
+      - name: valid_from
+        tests:
+          - not_null
+      - name: is_current
+        tests:
+          - not_null
+
+  - name: dim_films
+    columns:
+      - name: film_sk
+        tests:
+          - not_null
+          - unique
+      - name: film_id
+        tests:
+          - not_null
+      - name: valid_from
+        tests:
+          - not_null
+      - name: is_current
+        tests:
+          - not_null
+
+  - name: dim_subscriptions
+    columns:
+      - name: subscription_sk
+        tests:
+          - not_null
+          - unique
+      - name: subscription_id
+        tests:
+          - not_null
+      - name: valid_from
+        tests:
+          - not_null
+      - name: is_current
+        tests:
+          - not_null
+
+  - name: fact_views
+    columns:
+      - name: view_sk
+        tests:
+          - not_null
+          - unique
+      - name: user_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_users')
+              field: user_sk
+      - name: film_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_films')
+              field: film_sk
+
+  - name: fact_ratings
+    columns:
+      - name: rating_sk
+        tests:
+          - not_null
+          - unique
+      - name: user_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_users')
+              field: user_sk
+      - name: film_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_films')
+              field: film_sk
+
+  - name: fact_payments
+    columns:
+      - name: payment_sk
+        tests:
+          - not_null
+          - unique
+      - name: user_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_users')
+              field: user_sk
+      - name: subscription_sk
+        tests:
+          - relationships:
+              to: ref('dim_subscriptions')
+              field: subscription_sk

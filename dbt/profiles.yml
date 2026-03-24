@@ -1,0 +1,15 @@
+streamcinema:
+  target: dev
+  outputs:
+    dev:
+      type: spark
+      method: thrift
+      host: spark-thrift
+      port: 10000
+      user: spark
+      schema: silver
+      connect_retries: 5
+      connect_timeout: 60
+      retry_all: true
+      server_side_parameters:
+        "spark.sql.shuffle.partitions": "8"

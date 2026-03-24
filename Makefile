@@ -16,6 +16,21 @@ build-smt:  ## Build the Debezium SMT JAR via Docker (run once before 'make up')
 build-streaming:  ## Build the Spark Structured Streaming Docker image
 	$(COMPOSE) build spark-streaming
 
+build-thrift:  ## Build Spark Thrift Server image (shared with streaming)
+	$(COMPOSE) build spark-thrift
+
+dbt-deps:  ## Install dbt packages (dbt_utils) — run once after build
+	$(COMPOSE) exec spark-thrift dbt deps --profiles-dir /opt/dbt --project-dir /opt/dbt
+
+dbt-run:  ## Run all dbt models (staging -> silver -> gold)
+	$(COMPOSE) exec spark-thrift dbt run --profiles-dir /opt/dbt --project-dir /opt/dbt
+
+dbt-test:  ## Run dbt tests (not-null, unique, relationships)
+	$(COMPOSE) exec spark-thrift dbt test --profiles-dir /opt/dbt --project-dir /opt/dbt
+
+dbt-debug:  ## Verify dbt connection to Spark Thrift Server
+	$(COMPOSE) exec spark-thrift dbt debug --profiles-dir /opt/dbt --project-dir /opt/dbt
+
 
 up:  ## Start all services (docker compose up -d)
 	$(COMPOSE) up -d
@@ -91,7 +106,7 @@ test-connectors:  ## Smoke test: insert test data, verify CDC messages on Kafka 
 	  "db.getSiblingDB('streamcinema').films.deleteOne({title:'CDC Smoke Test Film'});"
 	@echo "CDC smoke test complete."
 
-setup: build-smt build-streaming up  ## Full first-time setup: build-smt + build-streaming + up + wait + seed + connectors
+setup: build-smt build-streaming build-thrift up  ## Full first-time setup: build-smt + build-streaming + build-thrift + up + wait + seed + connectors
 	@echo "Waiting for all services to be healthy..."
 	@for i in $$(seq 1 60); do \
 	  UNHEALTHY=$$($(COMPOSE) ps --format json 2>/dev/null | python3 -c "\
@@ -115,4 +130,4 @@ print(len(bad))" 2>/dev/null || echo "99"); \
 	@echo ""
 	@echo "Setup complete. Run 'make status' to verify."
 
-.PHONY: help build-smt build-streaming up down reset seed status logs connectors recreate-connectors test-bronze test-connectors setup
+.PHONY: help build-smt build-streaming build-thrift up down reset seed status logs connectors recreate-connectors test-bronze test-connectors dbt-deps dbt-run dbt-test dbt-debug setup

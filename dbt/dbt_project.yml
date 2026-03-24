@@ -1,0 +1,25 @@
+name: streamcinema
+version: '1.0.0'
+config-version: 2
+
+profile: streamcinema
+
+model-paths: ["models"]
+test-paths: ["tests"]
+packages-install-path: "dbt_packages"
+
+models:
+  streamcinema:
+    staging:
+      +materialized: view
+      +schema: bronze
+    silver:
+      +materialized: incremental
+      +file_format: iceberg
+      +incremental_strategy: merge
+      +schema: silver
+      +on_schema_change: append_new_columns
+    gold:
+      +materialized: table
+      +file_format: iceberg
+      +schema: gold

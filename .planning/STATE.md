@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
 status: Ready to execute
-stopped_at: "Completed 05-01: Spark Thrift Server Infrastructure and dbt Project Scaffold"
-last_updated: "2026-03-24T20:38:15.720Z"
+stopped_at: "Completed 05-03: Silver Layer Models"
+last_updated: "2026-03-24T20:46:08.498Z"
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 12
-  completed_plans: 8
+  completed_plans: 11
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-03-21)
 ## Current Position
 
 Phase: 05 (dbt-transformations) — EXECUTING
-Plan: 2 of 4
+Plan: 4 of 4
 
 ## Performance Metrics
 
@@ -52,6 +52,8 @@ Plan: 2 of 4
 | Phase 04-bronze-ingestion P01 | 15min | 2 tasks | 4 files |
 | Phase 04-bronze-ingestion P02 | 2min | 1 tasks | 3 files |
 | Phase 05-dbt-transformations P01 | 5min | 2 tasks | 10 files |
+| Phase 05-dbt-transformations P02 | 70s | 2 tasks | 8 files |
+| Phase 05-dbt-transformations P03 | 8min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -88,6 +90,10 @@ Recent decisions affecting current work:
 - [Phase 05-dbt-transformations]: Shared Spark Dockerfile for spark-streaming + spark-thrift (D-12): one image with Kafka JARs + dbt-spark, spark-thrift runs HiveThriftServer2
 - [Phase 05-dbt-transformations]: profiles.yml host=spark-thrift (D-17): Docker network alias enables Phase 6 Airflow reuse of same profiles.yml without modification
 - [Phase 05-dbt-transformations]: dbt runs via docker exec inside spark-thrift container (D-19): bind-mount ./dbt:/opt/dbt, eliminates separate dbt container
+- [Phase 05-dbt-transformations]: CAST(timestamp AS BIGINT) before FROM_UNIXTIME: Bronze stores timestamp as STRING from_json parsing, not LONG
+- [Phase 05-dbt-transformations]: SCD2 NULL-key INSERT trick: new_versions rows get NULL surrogate key so MERGE never matches, forcing INSERT; close rows carry real SK to UPDATE existing row
+- [Phase 05-dbt-transformations]: fact_payments CDC filter op IN ('c','r') only: update/delete events do not create new payment fact rows — prevents double-counting revenue
+- [Phase 05-dbt-transformations]: fact_payments joins dim_subscriptions via user_id (not subscription_id): stg_payments has no subscription_id FK, link resolved via user_id + is_current=TRUE
 
 ### Pending Todos
 
@@ -101,6 +107,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-24T20:38:15.717Z
-Stopped at: Completed 05-01: Spark Thrift Server Infrastructure and dbt Project Scaffold
+Last session: 2026-03-24T20:46:08.495Z
+Stopped at: Completed 05-03: Silver Layer Models
 Resume file: None

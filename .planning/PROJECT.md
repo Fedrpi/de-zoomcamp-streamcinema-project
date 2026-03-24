@@ -18,11 +18,11 @@ A fully reproducible, end-to-end data pipeline demonstrating the complete modern
 
 - [x] CDC pipelines from PostgreSQL and MongoDB to Kafka using Debezium — *Validated in Phase 03: cdc-pipeline*
 - [x] Kafka topics for all data streams (CDC + direct events), pre-created with explicit partition counts — *Validated in Phase 03: cdc-pipeline*
+- [x] S3/Iceberg datalakehouse with Bronze/Silver/Gold medallion architecture — *Validated in Phase 04+05*
+- [x] Kafka → Bronze layer ingestion via Spark Structured Streaming — *Validated in Phase 04: bronze-ingestion*
+- [x] dbt transformations: Bronze → Silver (SCD2 dims + append facts) and Silver → Gold (mart_film_metrics, mart_viewing_trends, mart_regional_popularity) — *Validated in Phase 05: dbt-transformations*
 
 ### Active
-- [ ] S3/Iceberg datalakehouse with Bronze/Silver/Gold medallion architecture
-- [ ] Kafka → Bronze layer ingestion via Spark Structured Streaming (reuses existing Spark cluster, S3 checkpoint-based at-least-once delivery)
-- [ ] dbt transformations: Bronze → Silver (dimensional model: SCD Type 2 dims + append facts) and Silver → Gold (star schema: mart_film_metrics, mart_viewing_trends, mart_regional_popularity)
 - [ ] Airflow DAGs orchestrating batch transformations, pipeline health monitoring, and Iceberg maintenance operations
 - [ ] Streamlit dashboard: content analytics (film ratings, trends, regional popularity)
 - [ ] Full project reproducibility via docker-compose + Makefile

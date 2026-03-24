@@ -1,0 +1,81 @@
+version: 2
+
+models:
+  - name: fact_film_views
+    description: "Enriched view events denormalized with film and user attributes. One row per view event. Partitioned by event_date."
+    columns:
+      - name: view_sk
+        tests:
+          - not_null
+          - unique
+      - name: film_id
+        tests:
+          - not_null
+      - name: event_date
+        tests:
+          - not_null
+
+  - name: fact_ratings
+    description: "Enriched rating events denormalized with film and user attributes. One row per rating event. Partitioned by event_date."
+    columns:
+      - name: rating_sk
+        tests:
+          - not_null
+          - unique
+      - name: film_id
+        tests:
+          - not_null
+      - name: stars
+        tests:
+          - not_null
+      - name: event_date
+        tests:
+          - not_null
+
+  - name: mart_film_metrics
+    description: "Per-film aggregated metrics: views, ratings, completion. One row per current film. Partitioned by snapshot_date."
+    columns:
+      - name: film_id
+        tests:
+          - not_null
+      - name: title
+        tests:
+          - not_null
+      - name: view_count
+        tests:
+          - not_null
+      - name: snapshot_date
+        tests:
+          - not_null
+
+  - name: mart_viewing_trends
+    description: "Daily viewing trends by genre and device. One row per (date, genre, device). Partitioned by view_date."
+    columns:
+      - name: view_date
+        tests:
+          - not_null
+      - name: genre
+        tests:
+          - not_null
+      - name: device
+        tests:
+          - not_null
+      - name: view_count
+        tests:
+          - not_null
+
+  - name: mart_regional_popularity
+    description: "Regional film popularity by user country. One row per (date, country, film). Partitioned by view_date."
+    columns:
+      - name: view_date
+        tests:
+          - not_null
+      - name: user_country
+        tests:
+          - not_null
+      - name: film_id
+        tests:
+          - not_null
+      - name: view_count
+        tests:
+          - not_null

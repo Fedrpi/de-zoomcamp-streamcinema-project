@@ -23,7 +23,7 @@ A fully reproducible, end-to-end data pipeline demonstrating the complete modern
 - [x] dbt transformations: Bronze → Silver (SCD2 dims + append facts) and Silver → Gold (mart_film_metrics, mart_viewing_trends, mart_regional_popularity) — *Validated in Phase 05: dbt-transformations*
 
 ### Active
-- [ ] Airflow DAGs orchestrating batch transformations, pipeline health monitoring, and Iceberg maintenance operations
+- [x] Airflow DAGs orchestrating batch transformations, pipeline health monitoring, and Iceberg maintenance operations — *Validated in Phase 06: airflow-orchestration*
 - [ ] Streamlit dashboard: content analytics (film ratings, trends, regional popularity)
 - [ ] Full project reproducibility via docker-compose + Makefile
 - [ ] Architecture documentation with README and data flow diagram
@@ -63,6 +63,9 @@ A fully reproducible, end-to-end data pipeline demonstrating the complete modern
 | ClickHouse is optional | Reduces scope risk; Streamlit can query Iceberg/dbt Gold directly via DuckDB | — Pending |
 | Synthetic data scale ~1M events | Realistic enough to demonstrate pipeline without over-engineering generator | — Pending |
 | Batch-first transformations via dbt+Airflow | Simpler than Spark Streaming; meets course requirements | — Pending |
+| CDC topics need Kafka Connect envelope unwrapping | JsonConverter wraps SMT output in `{schema, payload}` — Spark `from_json` must parse envelope first | Fixed 2026-03-25 |
+| SMT must convert non-primitive Java types to strings | `BigDecimal` from Postgres `numeric` crashes schemaless JsonConverter | Fixed 2026-03-25 |
+| SCD2 NULL-key trick only valid in incremental mode | On initial load, NULL SK propagates to all facts → empty Gold marts | Fixed 2026-03-25 |
 
 ## Current Milestone: v1.0 Full Build
 
@@ -95,4 +98,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-22 after Phase 04 complete — Bronze ingestion layer implemented (Spark Structured Streaming app reading 6 Kafka topics into Iceberg Bronze tables on MinIO, smoke test suite)*
+*Last updated: 2026-03-25 — Phase 6 complete: 3 Airflow DAGs (dbt_batch_run daily, pipeline_health 30-min, iceberg_maintenance daily) with Docker socket exec pattern, beeline for Iceberg CALL procedures, and s3:// orphan-files workaround.*

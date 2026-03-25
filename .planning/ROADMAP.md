@@ -23,7 +23,7 @@ The v1.0 Full Build delivers a complete, reproducible, end-to-end data engineeri
 - [x] **Phase 3: CDC Pipeline** — Debezium capturing Postgres WAL + MongoDB change streams into Kafka (completed 2026-03-22)
 - [ ] **Phase 4: Bronze Layer Ingestion** — Spark Structured Streaming writing all 6 Kafka topics to Iceberg Bronze on MinIO
 - [ ] **Phase 5: dbt Transformations** — dimensional model (SCD Type 2 dims + facts) in Silver, star schema marts in Gold via dbt-spark
-- [ ] **Phase 6: Airflow Orchestration** — daily dbt DAG, health-check DAG, and Iceberg maintenance DAG running
+- [x] **Phase 6: Airflow Orchestration** — daily dbt DAG, health-check DAG, and Iceberg maintenance DAG running (completed 2026-03-25)
 - [ ] **Phase 7: Streamlit Dashboard** — three-page analytics dashboard reading from Gold layer via DuckDB
 - [ ] **Phase 8: Documentation & Polish** — README, architecture diagram, and one-command reproducibility verified
 
@@ -217,11 +217,11 @@ Plans:
   3. `pipeline_health` DAG marks tasks failed when Bronze tables have no new data in the last hour
   4. `iceberg_maintenance` DAG runs without errors and Bronze table file count decreases after compaction
 
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
 Plans:
 - [x] 06-01-PLAN.md — Docker socket + DAGs volume mounts, dbt_batch_run DAG, Makefile targets
-- [ ] 06-02-PLAN.md — pipeline_health DAG + iceberg_maintenance DAG
+- [x] 06-02-PLAN.md — pipeline_health DAG + iceberg_maintenance DAG
 
 ---
 
@@ -314,6 +314,6 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 | 3. CDC Pipeline | 2/2 | Complete   | 2026-03-22 |
 | 4. Bronze Layer Ingestion | 1/2 | In Progress|  |
 | 5. dbt Transformations | 3/4 | In Progress|  |
-| 6. Airflow Orchestration | 1/2 | In Progress|  |
+| 6. Airflow Orchestration | 2/2 | Complete   | 2026-03-25 |
 | 7. Streamlit Dashboard | 0/TBD | Not started | - |
 | 8. Documentation & Polish | 0/TBD | Not started | - |

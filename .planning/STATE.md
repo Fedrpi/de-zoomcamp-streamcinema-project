@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
-status: Ready to execute
-stopped_at: Completed 06-01-PLAN.md
-last_updated: "2026-03-25T20:49:19.395Z"
+status: Phase complete — ready for verification
+stopped_at: Completed 06-02-PLAN.md
+last_updated: "2026-03-25T20:54:16.786Z"
 progress:
   total_phases: 8
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 14
-  completed_plans: 13
+  completed_plans: 14
 ---
 
 # Project State
@@ -56,6 +56,7 @@ Plan: 2 of 2
 | Phase 05-dbt-transformations P03 | 8min | 2 tasks | 8 files |
 | Phase 05-dbt-transformations P04 | 5min | 3 tasks | 6 files |
 | Phase 06 P01 | 5min | 1 tasks | 3 files |
+| Phase 06-airflow-orchestration P02 | 5min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -103,6 +104,9 @@ Recent decisions affecting current work:
 - [Phase 05]: mart_regional_popularity uses du.country (user country) not df.country: DASH-03 requires viewer region breakdown
 - [Phase 06-01]: Docker socket /var/run/docker.sock mounted on both Airflow services (D-11) for BashOperator docker exec access
 - [Phase 06-01]: AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=false set on both Airflow services so dbt_batch_run is active on first import
+- [Phase 06-02]: Debezium check uses curl directly (Airflow on streamcinema network) — no docker exec needed
+- [Phase 06-02]: remove_orphan_files exits 0 with warning on s3:// scheme bug (apache/iceberg#12765) — Option A pattern
+- [Phase 06-02]: rewrite_data_files on Bronze tables only (not Silver/Gold) — high-churn tables need daily compaction
 
 ### Pending Todos
 
@@ -116,6 +120,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-25T20:49:19.391Z
-Stopped at: Completed 06-01-PLAN.md
+Last session: 2026-03-25T20:54:16.783Z
+Stopped at: Completed 06-02-PLAN.md
 Resume file: None

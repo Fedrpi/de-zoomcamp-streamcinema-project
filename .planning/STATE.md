@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
 status: Ready to plan
-stopped_at: "Completed 05-04: Gold Layer Models"
-last_updated: "2026-03-24T20:50:29.347Z"
+stopped_at: Phase 6 context gathered
+last_updated: "2026-03-25T20:04:33.508Z"
 progress:
   total_phases: 8
   completed_phases: 5
@@ -87,12 +87,14 @@ Recent decisions affecting current work:
 - [Phase 04-bronze-ingestion]: spark.streams.awaitAnyTermination() for concurrent multi-query management in PySpark
 - [Phase 04-bronze-ingestion]: startingOffsets=earliest + S3A checkpoints per topic for at-least-once delivery with resume on restart
 - [Phase 04-bronze-ingestion]: Single PySpark script for all 6 tables: one SparkSession for all checks, avoids per-table container startup overhead
+- [Phase 04-bronze-ingestion]: **FIXED 2026-03-25:** CDC topics require Kafka Connect JsonConverter envelope unwrapping (`{"schema":null,"payload":{...}}`). `create_stream(cdc=True)` parses envelope → extracts `data.payload.*`. Direct event topics remain flat.
+- [Phase 04-bronze-ingestion]: **FIXED 2026-03-25:** UnifyDebeziumRecord SMT must convert `BigDecimal` to `String` in `structToMap()` — schemaless JsonConverter cannot serialize Java BigDecimal
 - [Phase 04-bronze-ingestion]: docker compose run --rm --no-deps with bind-mount for test script: spawns isolated test container without restarting deps
 - [Phase 05-dbt-transformations]: Shared Spark Dockerfile for spark-streaming + spark-thrift (D-12): one image with Kafka JARs + dbt-spark, spark-thrift runs HiveThriftServer2
 - [Phase 05-dbt-transformations]: profiles.yml host=spark-thrift (D-17): Docker network alias enables Phase 6 Airflow reuse of same profiles.yml without modification
 - [Phase 05-dbt-transformations]: dbt runs via docker exec inside spark-thrift container (D-19): bind-mount ./dbt:/opt/dbt, eliminates separate dbt container
 - [Phase 05-dbt-transformations]: CAST(timestamp AS BIGINT) before FROM_UNIXTIME: Bronze stores timestamp as STRING from_json parsing, not LONG
-- [Phase 05-dbt-transformations]: SCD2 NULL-key INSERT trick: new_versions rows get NULL surrogate key so MERGE never matches, forcing INSERT; close rows carry real SK to UPDATE existing row
+- [Phase 05-dbt-transformations]: SCD2 NULL-key INSERT trick: new_versions rows get NULL surrogate key so MERGE never matches, forcing INSERT; close rows carry real SK to UPDATE existing row. **FIXED 2026-03-25:** NULL key now only applied during `is_incremental()` — initial load preserves the real SK from `generate_surrogate_key()`
 - [Phase 05-dbt-transformations]: fact_payments CDC filter op IN ('c','r') only: update/delete events do not create new payment fact rows — prevents double-counting revenue
 - [Phase 05-dbt-transformations]: fact_payments joins dim_subscriptions via user_id (not subscription_id): stg_payments has no subscription_id FK, link resolved via user_id + is_current=TRUE
 - [Phase 05]: Gold enriched facts join Silver facts on surrogate keys (user_sk, film_sk): Silver fact models already resolved natural keys to SKs, so Gold joins on SK directly with is_current=TRUE
@@ -111,6 +113,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-24T20:49:40.016Z
-Stopped at: Completed 05-04: Gold Layer Models
-Resume file: None
+Last session: 2026-03-25T20:04:33.505Z
+Stopped at: Phase 6 context gathered
+Resume file: .planning/phases/06-airflow-orchestration/06-CONTEXT.md

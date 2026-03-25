@@ -352,7 +352,11 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@postgres/airflow_db
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
     command: webserver
+    volumes:
+      - ./dags:/opt/airflow/dags        # D-10: DAGs directory
+      - /var/run/docker.sock:/var/run/docker.sock  # D-11: Docker socket for docker exec
     ports:
       - "8080:8080"
     healthcheck:
@@ -376,7 +380,11 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@postgres/airflow_db
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
     command: scheduler
+    volumes:
+      - ./dags:/opt/airflow/dags        # D-10: DAGs directory
+      - /var/run/docker.sock:/var/run/docker.sock  # D-11: Docker socket for docker exec
     healthcheck:
       test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname $(hostname)"]
       interval: 30s

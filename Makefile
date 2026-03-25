@@ -136,4 +136,10 @@ print(len(bad))" 2>/dev/null || echo "99"); \
 	@echo ""
 	@echo "Setup complete. Run 'make status' to verify."
 
-.PHONY: help build-smt build-streaming build-thrift start-streaming stop-streaming up down reset seed status logs connectors recreate-connectors test-bronze test-connectors dbt-deps dbt-run dbt-test dbt-debug setup
+dags-test:  ## Validate Airflow DAG syntax (check for import errors)
+	$(COMPOSE) exec airflow-sched airflow dags list-import-errors
+
+airflow-logs:  ## Tail Airflow scheduler logs
+	$(COMPOSE) logs -f airflow-sched
+
+.PHONY: help build-smt build-streaming build-thrift start-streaming stop-streaming up down reset seed status logs connectors recreate-connectors test-bronze test-connectors dbt-deps dbt-run dbt-test dbt-debug setup dags-test airflow-logs

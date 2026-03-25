@@ -217,10 +217,10 @@ Plans:
   3. `pipeline_health` DAG marks tasks failed when Bronze tables have no new data in the last hour
   4. `iceberg_maintenance` DAG runs without errors and Bronze table file count decreases after compaction
 
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 
 Plans:
-- [ ] 06-01-PLAN.md — Docker socket + DAGs volume mounts, dbt_batch_run DAG, Makefile targets
+- [x] 06-01-PLAN.md — Docker socket + DAGs volume mounts, dbt_batch_run DAG, Makefile targets
 - [ ] 06-02-PLAN.md — pipeline_health DAG + iceberg_maintenance DAG
 
 ---
@@ -314,6 +314,6 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 | 3. CDC Pipeline | 2/2 | Complete   | 2026-03-22 |
 | 4. Bronze Layer Ingestion | 1/2 | In Progress|  |
 | 5. dbt Transformations | 3/4 | In Progress|  |
-| 6. Airflow Orchestration | 0/2 | Planned | - |
+| 6. Airflow Orchestration | 1/2 | In Progress|  |
 | 7. Streamlit Dashboard | 0/TBD | Not started | - |
 | 8. Documentation & Polish | 0/TBD | Not started | - |

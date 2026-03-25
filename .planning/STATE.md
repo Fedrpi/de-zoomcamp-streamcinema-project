@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
-status: Ready to plan
-stopped_at: Phase 6 context gathered
-last_updated: "2026-03-25T20:04:33.508Z"
+status: Ready to execute
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-03-25T20:49:19.395Z"
 progress:
   total_phases: 8
   completed_phases: 5
-  total_plans: 12
-  completed_plans: 12
+  total_plans: 14
+  completed_plans: 13
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-21)
 
 **Core value:** Fully reproducible, end-to-end DE pipeline — CDC ingestion through Kafka to dbt/Iceberg, with visible business insights in Streamlit.
-**Current focus:** Phase 05 — dbt-transformations
+**Current focus:** Phase 06 — airflow-orchestration
 
 ## Current Position
 
-Phase: 6
-Plan: Not started
+Phase: 06 (airflow-orchestration) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -55,6 +55,7 @@ Plan: Not started
 | Phase 05-dbt-transformations P02 | 70s | 2 tasks | 8 files |
 | Phase 05-dbt-transformations P03 | 8min | 2 tasks | 8 files |
 | Phase 05-dbt-transformations P04 | 5min | 3 tasks | 6 files |
+| Phase 06 P01 | 5min | 1 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -100,6 +101,8 @@ Recent decisions affecting current work:
 - [Phase 05]: Gold enriched facts join Silver facts on surrogate keys (user_sk, film_sk): Silver fact models already resolved natural keys to SKs, so Gold joins on SK directly with is_current=TRUE
 - [Phase 05]: mart_film_metrics uses CURRENT_DATE() as snapshot_date: produces one row per current film with today's aggregated metrics; dashboard reads latest partition
 - [Phase 05]: mart_regional_popularity uses du.country (user country) not df.country: DASH-03 requires viewer region breakdown
+- [Phase 06-01]: Docker socket /var/run/docker.sock mounted on both Airflow services (D-11) for BashOperator docker exec access
+- [Phase 06-01]: AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=false set on both Airflow services so dbt_batch_run is active on first import
 
 ### Pending Todos
 
@@ -113,6 +116,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-25T20:04:33.505Z
-Stopped at: Phase 6 context gathered
-Resume file: .planning/phases/06-airflow-orchestration/06-CONTEXT.md
+Last session: 2026-03-25T20:49:19.391Z
+Stopped at: Completed 06-01-PLAN.md
+Resume file: None

@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
-status: Ready to plan
-stopped_at: Phase 8 context gathered (discuss mode)
-last_updated: "2026-03-27T21:02:26.568Z"
+status: Phase complete — ready for verification
+stopped_at: Completed 08-02-PLAN.md
+last_updated: "2026-03-27T21:38:15.181Z"
 progress:
   total_phases: 8
-  completed_phases: 7
-  total_plans: 16
-  completed_plans: 16
+  completed_phases: 8
+  total_plans: 18
+  completed_plans: 18
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-21)
 
 **Core value:** Fully reproducible, end-to-end DE pipeline — CDC ingestion through Kafka to dbt/Iceberg, with visible business insights in Streamlit.
-**Current focus:** Phase 07 — streamlit-dashboard
+**Current focus:** Phase 08 — documentation-polish
 
 ## Current Position
 
-Phase: 8
-Plan: Not started
+Phase: 08 (documentation-polish) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -59,6 +59,8 @@ Plan: Not started
 | Phase 06-airflow-orchestration P02 | 5min | 2 tasks | 2 files |
 | Phase 07-streamlit-dashboard P01 | 7min | 2 tasks | 9 files |
 | Phase 07-streamlit-dashboard P02 | 2min | 2 tasks | 3 files |
+| Phase 08-documentation-polish P01 | 3min | 2 tasks | 3 files |
+| Phase 08-documentation-polish P02 | 5min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -113,6 +115,9 @@ Recent decisions affecting current work:
 - [Phase 07-streamlit-dashboard]: DuckDB connection factory uses @st.cache_resource; cached query functions use _conn (leading underscore) to bypass unhashable connection object in st.cache_data
 - [Phase 07-02]: Weekly aggregation done post-query via pandas resample('W') — mart_viewing_trends has daily granularity; groupby+resample preserves per-genre weekly totals
 - [Phase 07-02]: Page 3 country selectbox defaults to index=0 (top country by view count) per D-04; incomplete date_input range handled via len(dates) guard to prevent IndexError
+- [Phase 08-01]: PNG generated via Pillow (Python) — no Excalidraw CLI available; Excalidraw JSON preserved as canonical editable source per D-05
+- [Phase 08-01]: README follows D-02 section order with Quick Start early (section 4) so course reviewers can run the project immediately
+- [Phase 08-documentation-polish]: Used fallback placeholder for make status output (human did not paste output); Airflow DAG prerequisite note added inline in Reproducibility Proof section
 
 ### Pending Todos
 
@@ -126,6 +131,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-27T21:02:26.563Z
-Stopped at: Phase 8 context gathered (discuss mode)
-Resume file: .planning/phases/08-documentation-polish/08-CONTEXT.md
+Last session: 2026-03-27T21:38:15.177Z
+Stopped at: Completed 08-02-PLAN.md
+Resume file: None

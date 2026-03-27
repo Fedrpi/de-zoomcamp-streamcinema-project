@@ -25,7 +25,7 @@ The v1.0 Full Build delivers a complete, reproducible, end-to-end data engineeri
 - [ ] **Phase 5: dbt Transformations** — dimensional model (SCD Type 2 dims + facts) in Silver, star schema marts in Gold via dbt-spark
 - [x] **Phase 6: Airflow Orchestration** — daily dbt DAG, health-check DAG, and Iceberg maintenance DAG running (completed 2026-03-25)
 - [x] **Phase 7: Streamlit Dashboard** — three-page analytics dashboard reading from Gold layer via DuckDB (completed 2026-03-27)
-- [ ] **Phase 8: Documentation & Polish** — README, architecture diagram, and one-command reproducibility verified
+- [x] **Phase 8: Documentation & Polish** — README, architecture diagram, and one-command reproducibility verified (completed 2026-03-27)
 
 ---
 
@@ -269,11 +269,11 @@ Plans:
   3. Architecture diagram shows every declared technology component with data flow direction
   4. `make status` shows all 14 services healthy (verifiable by course reviewer)
 
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 
 Plans:
-- [ ] 08-01-PLAN.md — README.md with all sections (intro, data, tech, quick start, services, architecture, how it works, project structure, commands) + Excalidraw architecture diagram with PNG export
-- [ ] 08-02-PLAN.md — Reproducibility verification (human checkpoint: make setup from clean state) + make status output in README
+- [x] 08-01-PLAN.md — README.md with all sections (intro, data, tech, quick start, services, architecture, how it works, project structure, commands) + Excalidraw architecture diagram with PNG export
+- [x] 08-02-PLAN.md — Reproducibility verification (human checkpoint: make setup from clean state) + make status output in README
 
 ---
 
@@ -324,4 +324,4 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 | 5. dbt Transformations | 3/4 | In Progress|  |
 | 6. Airflow Orchestration | 2/2 | Complete   | 2026-03-25 |
 | 7. Streamlit Dashboard | 2/2 | Complete   | 2026-03-27 |
-| 8. Documentation & Polish | 0/2 | Planned | - |
+| 8. Documentation & Polish | 2/2 | Complete   | 2026-03-27 |

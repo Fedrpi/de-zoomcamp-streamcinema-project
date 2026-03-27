@@ -269,7 +269,11 @@ Plans:
   3. Architecture diagram shows every declared technology component with data flow direction
   4. `make status` shows all 14 services healthy (verifiable by course reviewer)
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 08-01-PLAN.md — README.md with all sections (intro, data, tech, quick start, services, architecture, how it works, project structure, commands) + Excalidraw architecture diagram with PNG export
+- [ ] 08-02-PLAN.md — Reproducibility verification (human checkpoint: make setup from clean state) + make status output in README
 
 ---
 
@@ -320,4 +324,4 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 | 5. dbt Transformations | 3/4 | In Progress|  |
 | 6. Airflow Orchestration | 2/2 | Complete   | 2026-03-25 |
 | 7. Streamlit Dashboard | 2/2 | Complete   | 2026-03-27 |
-| 8. Documentation & Polish | 0/TBD | Not started | - |
+| 8. Documentation & Polish | 0/2 | Planned | - |

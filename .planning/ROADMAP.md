@@ -24,7 +24,7 @@ The v1.0 Full Build delivers a complete, reproducible, end-to-end data engineeri
 - [ ] **Phase 4: Bronze Layer Ingestion** — Spark Structured Streaming writing all 6 Kafka topics to Iceberg Bronze on MinIO
 - [ ] **Phase 5: dbt Transformations** — dimensional model (SCD Type 2 dims + facts) in Silver, star schema marts in Gold via dbt-spark
 - [x] **Phase 6: Airflow Orchestration** — daily dbt DAG, health-check DAG, and Iceberg maintenance DAG running (completed 2026-03-25)
-- [ ] **Phase 7: Streamlit Dashboard** — three-page analytics dashboard reading from Gold layer via DuckDB
+- [x] **Phase 7: Streamlit Dashboard** — three-page analytics dashboard reading from Gold layer via DuckDB (completed 2026-03-27)
 - [ ] **Phase 8: Documentation & Polish** — README, architecture diagram, and one-command reproducibility verified
 
 ---
@@ -243,11 +243,11 @@ Plans:
   3. Film ratings page shows a sortable top-N table and a 1-5 stars histogram
   4. Regional page shows per-country breakdown with more than one country represented
 
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
 Plans:
 - [x] 07-01-PLAN.md — Dashboard foundation: Dockerfile, docker-compose service, DuckDB utils, query helpers, smoke tests
-- [ ] 07-02-PLAN.md — Three Streamlit pages: Film Ratings, Viewing Trends, Regional Popularity with Plotly charts
+- [x] 07-02-PLAN.md — Three Streamlit pages: Film Ratings, Viewing Trends, Regional Popularity with Plotly charts
 
 ---
 
@@ -319,5 +319,5 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 | 4. Bronze Layer Ingestion | 1/2 | In Progress|  |
 | 5. dbt Transformations | 3/4 | In Progress|  |
 | 6. Airflow Orchestration | 2/2 | Complete   | 2026-03-25 |
-| 7. Streamlit Dashboard | 1/2 | In Progress|  |
+| 7. Streamlit Dashboard | 2/2 | Complete   | 2026-03-27 |
 | 8. Documentation & Polish | 0/TBD | Not started | - |

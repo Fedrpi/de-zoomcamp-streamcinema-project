@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
 status: Ready to execute
-stopped_at: Completed 07-01-PLAN.md
-last_updated: "2026-03-27T20:37:11.831Z"
+stopped_at: "Checkpoint: Task 3 human-verify for 07-02 (visual verification of all 3 dashboard pages)"
+last_updated: "2026-03-27T20:40:51.632Z"
 progress:
   total_phases: 8
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 16
-  completed_plans: 15
+  completed_plans: 16
 ---
 
 # Project State
@@ -58,6 +58,7 @@ Plan: 2 of 2
 | Phase 06 P01 | 5min | 1 tasks | 3 files |
 | Phase 06-airflow-orchestration P02 | 5min | 2 tasks | 2 files |
 | Phase 07-streamlit-dashboard P01 | 7min | 2 tasks | 9 files |
+| Phase 07-streamlit-dashboard P02 | 2min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -110,6 +111,8 @@ Recent decisions affecting current work:
 - [Phase 06-02]: rewrite_data_files on Bronze tables only (not Silver/Gold) — high-churn tables need daily compaction
 - [Phase 07-streamlit-dashboard]: unsafe_enable_version_guessing=true required for DuckDB 1.5.x iceberg_scan on Spark-written Iceberg tables lacking version-hint.text
 - [Phase 07-streamlit-dashboard]: DuckDB connection factory uses @st.cache_resource; cached query functions use _conn (leading underscore) to bypass unhashable connection object in st.cache_data
+- [Phase 07-02]: Weekly aggregation done post-query via pandas resample('W') — mart_viewing_trends has daily granularity; groupby+resample preserves per-genre weekly totals
+- [Phase 07-02]: Page 3 country selectbox defaults to index=0 (top country by view count) per D-04; incomplete date_input range handled via len(dates) guard to prevent IndexError
 
 ### Pending Todos
 
@@ -123,6 +126,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-27T20:37:11.828Z
-Stopped at: Completed 07-01-PLAN.md
+Last session: 2026-03-27T20:40:51.629Z
+Stopped at: Checkpoint: Task 3 human-verify for 07-02 (visual verification of all 3 dashboard pages)
 Resume file: None

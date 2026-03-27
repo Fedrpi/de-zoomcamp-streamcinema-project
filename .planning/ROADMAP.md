@@ -324,4 +324,4 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 | 5. dbt Transformations | 3/4 | In Progress|  |
 | 6. Airflow Orchestration | 2/2 | Complete   | 2026-03-25 |
 | 7. Streamlit Dashboard | 2/2 | Complete   | 2026-03-27 |
-| 8. Documentation & Polish | 2/2 | Complete   | 2026-03-27 |
+| 8. Documentation & Polish | 2/2 | Complete    | 2026-03-27 |

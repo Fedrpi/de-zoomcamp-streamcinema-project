@@ -14,4 +14,6 @@ def get_connection():
     conn.execute("SET s3_endpoint='minio:9000';")
     conn.execute(f"SET s3_access_key_id='{os.environ['MINIO_ROOT_USER']}';")
     conn.execute(f"SET s3_secret_access_key='{os.environ['MINIO_ROOT_PASSWORD']}';")
+    # DuckDB 1.5.x requires this for Iceberg tables without version-hint.text
+    conn.execute("SET unsafe_enable_version_guessing=true;")
     return conn

@@ -253,9 +253,9 @@ services:
       - --name
       - "StreamCinema Thrift Server"
       - --master
-      - local[2]
+      - local[4]
       - --driver-memory
-      - 1g
+      - 3g
       - --conf
       - spark.sql.shuffle.partitions=8
       - --conf
@@ -431,18 +431,30 @@ services:
 
   # ──────────────────────────────────────────────
   # STREAMLIT — Analytics dashboard
-  # Phase 1 placeholder: tail -f /dev/null; actual dashboard in Phase 7
   # ──────────────────────────────────────────────
   streamlit:
-    image: python:3.11-slim  # verified 2026-03-21
-    command: ["tail", "-f", "/dev/null"]
+    build:
+      context: ./dashboard
+    command: >
+      streamlit run app.py
+      --server.port 8501
+      --server.address 0.0.0.0
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     ports:
       - "8501:8501"
+    volumes:
+      - ./dashboard:/app
+    depends_on:
+      minio:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "true"]
-      interval: 30s
+      test: ["CMD-SHELL", "curl -f http://localhost:8501/_stcore/health || exit 1"]
+      interval: 15s
       timeout: 10s
-      retries: 3
+      retries: 5
+      start_period: 30s
     networks:
       - streamcinema
 

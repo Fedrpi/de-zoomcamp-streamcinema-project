@@ -22,11 +22,15 @@ A fully reproducible, end-to-end data pipeline demonstrating the complete modern
 - [x] Kafka → Bronze layer ingestion via Spark Structured Streaming — *Validated in Phase 04: bronze-ingestion*
 - [x] dbt transformations: Bronze → Silver (SCD2 dims + append facts) and Silver → Gold (mart_film_metrics, mart_viewing_trends, mart_regional_popularity) — *Validated in Phase 05: dbt-transformations*
 
-### Active
+### Validated
+
 - [x] Airflow DAGs orchestrating batch transformations, pipeline health monitoring, and Iceberg maintenance operations — *Validated in Phase 06: airflow-orchestration*
-- [ ] Streamlit dashboard: content analytics (film ratings, trends, regional popularity)
-- [ ] Full project reproducibility via docker-compose + Makefile
-- [ ] Architecture documentation with README and data flow diagram
+- [x] Streamlit dashboard: content analytics (film ratings, trends, regional popularity) — *Validated in Phase 07: streamlit-dashboard*
+- [x] Full project reproducibility via docker-compose + Makefile — *Validated in Phase 08: documentation-polish*
+- [x] Architecture documentation with README and data flow diagram — *Validated in Phase 08: documentation-polish*
+
+### Out of Active Scope
+
 - [ ] Optional: ClickHouse as serving layer for Gold data marts
 
 ### Out of Scope
@@ -67,7 +71,7 @@ A fully reproducible, end-to-end data pipeline demonstrating the complete modern
 | SMT must convert non-primitive Java types to strings | `BigDecimal` from Postgres `numeric` crashes schemaless JsonConverter | Fixed 2026-03-25 |
 | SCD2 NULL-key trick only valid in incremental mode | On initial load, NULL SK propagates to all facts → empty Gold marts | Fixed 2026-03-25 |
 
-## Current Milestone: v1.0 Full Build
+## Current Milestone: v1.0 Full Build — COMPLETE (2026-03-28)
 
 **Goal:** Build the complete end-to-end StreamCinema DE platform from scratch — ingestion, lakehouse, transformations, orchestration, and dashboard.
 

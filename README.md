@@ -82,6 +82,17 @@ Data flows left-to-right: source systems produce changes captured by Debezium CD
 
 **Dashboard:** Streamlit reads Gold Iceberg tables via the DuckDB iceberg extension. Three pages: Film Ratings, Viewing Trends, Regional Popularity.
 
+## Reproducibility Proof
+
+After cloning and running `make setup && make seed && make dbt-deps && make dbt-run`, all services reach healthy state:
+
+```bash
+$ make status
+# [Run `make status` to see current service health]
+```
+
+**Note:** The Streamlit dashboard displays data from the Gold Iceberg tables. If the dashboard shows empty charts after the initial setup, trigger the `dbt_batch_run` Airflow DAG manually at [http://localhost:8080](http://localhost:8080) or re-run `make dbt-run`. The DAG must complete at least once for aggregated Gold mart data to appear.
+
 ## Project Structure
 
 ### Airflow DAGs

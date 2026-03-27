@@ -243,7 +243,11 @@ Plans:
   3. Film ratings page shows a sortable top-N table and a 1-5 stars histogram
   4. Regional page shows per-country breakdown with more than one country represented
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 07-01-PLAN.md — Dashboard foundation: Dockerfile, docker-compose service, DuckDB utils, query helpers, smoke tests
+- [ ] 07-02-PLAN.md — Three Streamlit pages: Film Ratings, Viewing Trends, Regional Popularity with Plotly charts
 
 ---
 
@@ -315,5 +319,5 @@ All 20 active v1.0 requirements are mapped to exactly one phase. OPT-01 is defer
 | 4. Bronze Layer Ingestion | 1/2 | In Progress|  |
 | 5. dbt Transformations | 3/4 | In Progress|  |
 | 6. Airflow Orchestration | 2/2 | Complete   | 2026-03-25 |
-| 7. Streamlit Dashboard | 0/TBD | Not started | - |
+| 7. Streamlit Dashboard | 0/2 | Planned | - |
 | 8. Documentation & Polish | 0/TBD | Not started | - |

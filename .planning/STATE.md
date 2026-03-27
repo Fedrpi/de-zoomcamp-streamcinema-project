@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Full Build
-status: Ready to plan
-stopped_at: Phase 7 context gathered (discuss mode)
-last_updated: "2026-03-27T19:47:54.427Z"
+status: Ready to execute
+stopped_at: Completed 07-01-PLAN.md
+last_updated: "2026-03-27T20:37:11.831Z"
 progress:
   total_phases: 8
   completed_phases: 6
-  total_plans: 14
-  completed_plans: 14
+  total_plans: 16
+  completed_plans: 15
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-21)
 
 **Core value:** Fully reproducible, end-to-end DE pipeline — CDC ingestion through Kafka to dbt/Iceberg, with visible business insights in Streamlit.
-**Current focus:** Phase 06 — airflow-orchestration
+**Current focus:** Phase 07 — streamlit-dashboard
 
 ## Current Position
 
-Phase: 7
-Plan: Not started
+Phase: 07 (streamlit-dashboard) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -57,6 +57,7 @@ Plan: Not started
 | Phase 05-dbt-transformations P04 | 5min | 3 tasks | 6 files |
 | Phase 06 P01 | 5min | 1 tasks | 3 files |
 | Phase 06-airflow-orchestration P02 | 5min | 2 tasks | 2 files |
+| Phase 07-streamlit-dashboard P01 | 7min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -107,6 +108,8 @@ Recent decisions affecting current work:
 - [Phase 06-02]: Debezium check uses curl directly (Airflow on streamcinema network) — no docker exec needed
 - [Phase 06-02]: remove_orphan_files exits 0 with warning on s3:// scheme bug (apache/iceberg#12765) — Option A pattern
 - [Phase 06-02]: rewrite_data_files on Bronze tables only (not Silver/Gold) — high-churn tables need daily compaction
+- [Phase 07-streamlit-dashboard]: unsafe_enable_version_guessing=true required for DuckDB 1.5.x iceberg_scan on Spark-written Iceberg tables lacking version-hint.text
+- [Phase 07-streamlit-dashboard]: DuckDB connection factory uses @st.cache_resource; cached query functions use _conn (leading underscore) to bypass unhashable connection object in st.cache_data
 
 ### Pending Todos
 
@@ -120,6 +123,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-27T19:47:54.419Z
-Stopped at: Phase 7 context gathered (discuss mode)
-Resume file: .planning/phases/07-streamlit-dashboard/07-CONTEXT.md
+Last session: 2026-03-27T20:37:11.828Z
+Stopped at: Completed 07-01-PLAN.md
+Resume file: None

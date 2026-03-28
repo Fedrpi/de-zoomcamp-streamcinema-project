@@ -2,6 +2,12 @@
 
 A fully containerized, reproducible data engineering pipeline built as a [DataTalks.Club Data Engineering Zoomcamp](https://datatalks.club/blog/data-engineering-zoomcamp.html) capstone project. Ingests synthetic streaming-service data through CDC and event streams, transforms it through a Bronze-Silver-Gold lakehouse, and surfaces business insights in a Streamlit dashboard.
 
+## Problem Statement
+
+Streaming services accumulate data across isolated systems: transactional databases track users and payments, document stores hold content catalogs, and event streams capture real-time viewing behavior. Without a unified data platform, answering business questions — which films drive retention, which regions are underserved, how viewing patterns shift over time — requires ad-hoc joins across systems that were never designed to talk to each other.
+
+StreamCinema solves this by building a lakehouse that continuously captures changes from all three source systems via CDC and event streaming, consolidates them into a consistent dimensional model, and surfaces aggregated metrics through an analytics dashboard. The result is a single source of truth that turns operational noise into actionable insight.
+
 ## Data Sources
 
 Three source systems provide ~1M events total with referential consistency (all IDs cross-reference real records):
@@ -33,8 +39,8 @@ Three source systems provide ~1M events total with referential consistency (all 
 ### Setup
 
 ```bash
-git clone https://github.com/<your-user>/streaming_project.git
-cd streaming_project
+git clone https://github.com/fedrpi/de-zoomcamp-streamcinema-project.git
+cd de-zoomcamp-streamcinema-project
 cp .env.example .env    # defaults work out of the box
 make setup              # builds images, starts 15 services, registers CDC connectors (~5 min)
 make seed               # generates ~1M synthetic events (~2 min)

@@ -98,7 +98,15 @@ public class UnifyDebeziumRecord<R extends ConnectRecord<R>> implements Transfor
         Map<String, Object> map = new LinkedHashMap<>();
         for (Field f : struct.schema().fields()) {
             Object v = struct.get(f);
-            map.put(f.name(), v instanceof Struct ? structToMap((Struct) v) : v);
+            if (v instanceof Struct) {
+                map.put(f.name(), structToMap((Struct) v));
+            } else if (v instanceof java.math.BigDecimal) {
+                // JsonConverter cannot serialise BigDecimal without schema;
+                // emit as plain string so downstream Spark parses it correctly.
+                map.put(f.name(), v.toString());
+            } else {
+                map.put(f.name(), v);
+            }
         }
         return map;
     }

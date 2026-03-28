@@ -71,9 +71,9 @@ merge_source AS (
     UNION ALL
     {% endif %}
 
-    -- New version rows: NULL key forces INSERT
+    -- New version rows
     SELECT
-        CAST(NULL AS STRING) AS subscription_sk,
+        subscription_sk,
         subscription_id,
         user_id,
         tier,

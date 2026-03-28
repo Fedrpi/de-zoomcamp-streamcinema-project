@@ -139,6 +139,14 @@ films_cdc_schema = StructType([
     StructField("after", films_record_schema),
 ])
 
+
+def _kafka_connect_envelope(payload_schema):
+    """Wrap a CDC schema in the Kafka Connect JsonConverter envelope (schema + payload)."""
+    return StructType([
+        StructField("schema", StringType()),
+        StructField("payload", payload_schema),
+    ])
+
 # Direct event schemas (flat, no CDC envelope per D-02)
 view_events_schema = StructType([
     StructField("user_id", StringType()),
@@ -286,10 +294,13 @@ def create_bronze_tables():
 # Streaming helper — one Kafka topic → one Iceberg table
 # ──────────────────────────────────────────────
 
-def create_stream(topic, schema, table_name):
+def create_stream(topic, schema, table_name, cdc=False):
     """
     Read from a Kafka topic, parse JSON with explicit schema, add metadata columns,
     and write to an Iceberg Bronze table via the REST catalog.
+
+    For CDC topics (cdc=True), unwraps the Kafka Connect JsonConverter envelope
+    ({"schema": null, "payload": {...}}) before extracting fields.
 
     Returns the StreamingQuery object.
     """
@@ -302,17 +313,34 @@ def create_stream(topic, schema, table_name):
         .load()
     )
 
-    parsed_df = (
-        raw_df
-        .select(
-            from_json(col("value").cast("string"), schema).alias("data"),
-            col("offset").alias("_kafka_offset"),
-            col("partition").alias("_kafka_partition"),
-            current_timestamp().alias("_ingested_at"),
-            col("topic").alias("_source_topic"),
+    if cdc:
+        envelope_schema = _kafka_connect_envelope(schema)
+        parsed_df = (
+            raw_df
+            .select(
+                from_json(col("value").cast("string"), envelope_schema).alias("data"),
+                col("offset").alias("_kafka_offset"),
+                col("partition").alias("_kafka_partition"),
+                current_timestamp().alias("_ingested_at"),
+                col("topic").alias("_source_topic"),
+            )
+            .select(
+                "data.payload.*",
+                "_kafka_offset", "_kafka_partition", "_ingested_at", "_source_topic",
+            )
         )
-        .select("data.*", "_kafka_offset", "_kafka_partition", "_ingested_at", "_source_topic")
-    )
+    else:
+        parsed_df = (
+            raw_df
+            .select(
+                from_json(col("value").cast("string"), schema).alias("data"),
+                col("offset").alias("_kafka_offset"),
+                col("partition").alias("_kafka_partition"),
+                current_timestamp().alias("_ingested_at"),
+                col("topic").alias("_source_topic"),
+            )
+            .select("data.*", "_kafka_offset", "_kafka_partition", "_ingested_at", "_source_topic")
+        )
 
     query = (
         parsed_df.writeStream
@@ -347,6 +375,7 @@ if __name__ == "__main__":
         topic="dbserver1.public.users",
         schema=users_cdc_schema,
         table_name="users_raw",
+        cdc=True,
     )
     print("  [1/6] users_raw query started")
 
@@ -354,6 +383,7 @@ if __name__ == "__main__":
         topic="dbserver1.public.subscriptions",
         schema=subscriptions_cdc_schema,
         table_name="subscriptions_raw",
+        cdc=True,
     )
     print("  [2/6] subscriptions_raw query started")
 
@@ -361,6 +391,7 @@ if __name__ == "__main__":
         topic="dbserver1.public.payments",
         schema=payments_cdc_schema,
         table_name="payments_raw",
+        cdc=True,
     )
     print("  [3/6] payments_raw query started")
 
@@ -368,6 +399,7 @@ if __name__ == "__main__":
         topic="mongoserver1.streamcinema.films",
         schema=films_cdc_schema,
         table_name="films_raw",
+        cdc=True,
     )
     print("  [4/6] films_raw query started")
 

@@ -8,6 +8,7 @@ streamcinema:
       port: 10000
       user: spark
       schema: silver
+      threads: 4
       connect_retries: 5
       connect_timeout: 60
       retry_all: true

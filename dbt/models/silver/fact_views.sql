@@ -1,13 +1,39 @@
 {{
   config(
-    materialized = 'incremental',
+    materialized = 'table',
     file_format = 'iceberg',
-    incremental_strategy = 'append',
     partition_by = ['event_date']
   )
 }}
 
-WITH events AS (
+WITH raw AS (
+    SELECT
+        user_id,
+        film_id,
+        event_ts,
+        progress_pct,
+        device,
+        _ingested_at
+    FROM {{ ref('stg_view_events') }}
+),
+
+-- Deduplicate Bronze duplicates: keep the latest ingested row per natural key
+ranked AS (
+    SELECT *,
+        ROW_NUMBER() OVER (
+            PARTITION BY user_id, film_id, event_ts
+            ORDER BY _ingested_at DESC
+        ) AS rn
+    FROM raw
+),
+
+deduped AS (
+    SELECT user_id, film_id, event_ts, progress_pct, device, _ingested_at
+    FROM ranked
+    WHERE rn = 1
+),
+
+events AS (
     SELECT
         {{ dbt_utils.generate_surrogate_key(['user_id', 'film_id', 'event_ts']) }} AS view_sk,
         user_id,
@@ -17,10 +43,7 @@ WITH events AS (
         progress_pct,
         device,
         _ingested_at
-    FROM {{ ref('stg_view_events') }}
-    {% if is_incremental() %}
-    WHERE _ingested_at > (SELECT MAX(_ingested_at) FROM {{ this }})
-    {% endif %}
+    FROM deduped
 ),
 
 -- Surrogate key lookups to current dimension rows

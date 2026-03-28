@@ -61,11 +61,11 @@ with DAG(
     for table in ALL_TABLES:
         _expire_cmds.append(
             f'echo "Expiring snapshots: {table}" && '
-            f'{BEELINE_CMD} -e "CALL rest.system.expire_snapshots(table => \'{table}\', retain_last => 3);" 2>/dev/null'
+            f'{BEELINE_CMD} -e "CALL rest.system.expire_snapshots(table => \'{table}\', older_than => TIMESTAMP \'${{NOW_TS}}\', retain_last => 3);" 2>/dev/null'
         )
     expire_snapshots_all = BashOperator(
         task_id="expire_snapshots_all",
-        bash_command="set -e\n" + " && \\\n".join(_expire_cmds),
+        bash_command="set -e\nNOW_TS=$(date -u +'%Y-%m-%d %H:%M:%S')\n" + " && \\\n".join(_expire_cmds),
     )
 
     _rewrite_cmds = []

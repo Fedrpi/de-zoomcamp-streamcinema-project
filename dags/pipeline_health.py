@@ -36,7 +36,7 @@ with DAG(
         bash_command="""
 set -e
 echo "Checking Debezium connector status..."
-for CONNECTOR in postgres-connector mongodb-connector; do
+for CONNECTOR in postgres-connector mongo-connector; do
     STATUS=$(curl -sf "http://debezium:8083/connectors/$CONNECTOR/status" \
       | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['connector']['state'])")
     echo "  $CONNECTOR: $STATUS"
@@ -75,7 +75,7 @@ set -e
 echo "Checking spark-streaming container health..."
 # Spark Structured Streaming uses checkpoint-based offsets, not Kafka consumer groups.
 # Container health is the best proxy for consumer lag (per 06-RESEARCH.md).
-STATUS=$(docker inspect --format '{{.State.Health.Status}}' streaming_project-spark-streaming-1 2>/dev/null || echo "not_found")
+STATUS=$(docker inspect --format '{% raw %}{{.State.Health.Status}}{% endraw %}' streaming_project-spark-streaming-1 2>/dev/null || echo "not_found")
 echo "  spark-streaming: $STATUS"
 if [ "$STATUS" != "healthy" ]; then
     echo "FAIL: spark-streaming is $STATUS (expected healthy)"

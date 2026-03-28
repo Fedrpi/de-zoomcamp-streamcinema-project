@@ -48,7 +48,6 @@ new_versions AS (
 ),
 
 -- MERGE source: union closed records (update existing) + new versions (insert)
--- The NULL-key trick: new_versions get NULL user_sk so they always INSERT, never UPDATE
 merge_source AS (
     {% if is_incremental() %}
     -- Updates to existing rows: match on user_sk, set is_current=false, valid_to=close_ts
@@ -69,9 +68,8 @@ merge_source AS (
     UNION ALL
     {% endif %}
 
-    -- New version rows: NULL key forces INSERT
     SELECT
-        CAST(NULL AS STRING) AS user_sk,
+        user_sk,
         user_id,
         email,
         name,

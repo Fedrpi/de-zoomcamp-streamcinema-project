@@ -64,7 +64,7 @@ Once complete, open the dashboard at [http://localhost:8501](http://localhost:85
 
 ## Architecture
 
-![StreamCinema Architecture](docs/architecture.png)
+![](./arch/architecture.png)
 
 Data flows left-to-right: source systems produce changes captured by Debezium CDC and direct Kafka producers. Spark Structured Streaming writes raw events to Iceberg Bronze tables on MinIO. dbt transforms Bronze into Silver (SCD Type 2 dimensions + append-only facts) and Gold (aggregated marts). Streamlit reads Gold tables via DuckDB for interactive dashboards.
 
@@ -76,7 +76,7 @@ Data flows left-to-right: source systems produce changes captured by Debezium CD
 
 **Bronze Layer:** Spark Structured Streaming reads all 6 Kafka topics and writes raw Iceberg tables partitioned by ingestion date. Metadata columns (`_kafka_offset`, `_kafka_partition`, `_ingested_at`, `_source_topic`) are added to every Bronze row.
 
-**Silver Layer:** dbt staging views clean and type-cast Bronze data. Dimension models (`dim_users`, `dim_films`, `dim_subscriptions`) use SCD Type 2 with surrogate keys, `valid_from`, `valid_to`, and `is_current`. Fact models (`fact_views`, `fact_ratings`, `fact_payments`) are append-only with foreign key lookups to current dimension rows.
+**Silver Layer:** dbt staging views clean and type-cast Bronze data. Dimension models (`dim_users`, `dim_films`, `dim_subscriptions`) use SCD Type 2 with surrogate keys, `valid_from`, `valid_to`, and `is_current`. Fact models (`fact_views`, `fact_ratings`, `fact_payments`) are full-refresh tables with deduplication and foreign key lookups to current dimension rows.
 
 **Gold Layer:** Enriched facts join dimensions for denormalized views. Aggregate marts: `mart_film_metrics` (per-film stats), `mart_viewing_trends` (daily trends by genre/device), `mart_regional_popularity` (top films by country).
 
@@ -109,7 +109,7 @@ $ make status
 |-------|--------|-----------------|-------------|
 | Staging | `stg_users`, `stg_subscriptions`, `stg_payments`, `stg_films`, `stg_view_events`, `stg_rating_events` | view | Type-cast, rename, filter deletes from Bronze |
 | Silver Dimensions | `dim_users`, `dim_films`, `dim_subscriptions` | incremental (merge) | SCD Type 2 with `valid_from`, `valid_to`, `is_current` |
-| Silver Facts | `fact_views`, `fact_ratings`, `fact_payments` | incremental (append) | Deduplicated events with surrogate FK to dimensions |
+| Silver Facts | `fact_views`, `fact_ratings`, `fact_payments` | table | Deduplicated events with surrogate FK to dimensions |
 | Gold Facts | `fact_film_views`, `fact_ratings_enriched` | table | Enriched events joined with dimension attributes |
 | Gold Marts | `mart_film_metrics`, `mart_viewing_trends`, `mart_regional_popularity` | table | Aggregated business metrics for dashboard |
 

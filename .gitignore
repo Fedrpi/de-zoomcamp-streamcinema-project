@@ -18,3 +18,9 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+.claude
+.planning
+dbt_packages
+target
+logs
